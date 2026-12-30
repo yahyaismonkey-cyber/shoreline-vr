@@ -4,6 +4,7 @@ import { clamp, damp, angDiff } from './util.js';
 import { BOARD, drawBoard } from './board.js';
 import { Hand, Sleeve, FIST, N, mix, pose } from './hand.js';
 import { fistOf, gripOf } from './grips.js';
+import { Cup, BOWL } from './cup.js';
 import { type } from './icons.js';
 import { Cuff, readings } from './cuff.js';
 import { GUN } from './guns.js';
@@ -36,7 +37,7 @@ export class VR {
     this.cuff = null; this.lit = false; this.pop = this.panel(0.2, 0.03, 640); this.hint = this.panel(0.13, 0.0165, 640); this.pop.renderOrder = this.hint.renderOrder = 31; this.note = this.panel(0.24, 0.086, 640); this.wheelP = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), new THREE.MeshBasicMaterial({ transparent: true, fog: false, toneMapped: false, depthTest: false })); this.wheelP.renderOrder = 40; this.wheelP.visible = false; this.rig.add(this.wheelP); this.tip = V(); this.was = V(); this.swingCd = 0;
     // comfort shade at the edge of view while walking
     this.shade = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, fog: false, uniforms: { k: { value: 0 }, r: { value: 0 }, f: { value: 0 }, b: { value: 0 }, s: { value: 0 } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;uniform float k,r,f,b,s;void main(){float a=acos(clamp(-normalize(p).z,-1.,1.));gl_FragColor=vec4(mix(mix(mix(mix(vec3(.01,.03,.05),vec3(.2,.24,.02),s),vec3(.7,.85,.95),f),vec3(.42,.03,.01),r),vec3(.01,.03,.04),b),max(smoothstep(mix(1.5,.42,k),mix(1.7,.78,k),a)*step(.01,k),b));}' })); this.shade.renderOrder = 999; this.shade.frustumCulled = false; this.camera.add(this.shade);
-    this.sign = null; this.signT = 0; this.reach = new Reach(this); this.boss = null;
+    this.sign = null; this.signT = 0; this.reach = new Reach(this); this.cup = new Cup(this); this.boss = null;
     this.renderer.xr.addEventListener('sessionstart', () => this.begin()); this.renderer.xr.addEventListener('sessionend', () => this.end());
   }
   label(lines, w, h, size = 40) {
@@ -53,7 +54,7 @@ export class VR {
     this.renderer.xr.setFoveation(1); this.settle = 4; this.bookOn = false;
 this.teach();
   }
-  end() { U.uClear.value = 0; this.play.held.add(this.play.tool); this.play.look(); this.lit = this.touching = this.note.visible = this.pop.visible = this.hint.visible = this.wheelP.visible = false; if (this.boss) this.boss.visible = false; this.player.hang = false; this.leaf.visible = this.bookOn = false; this.arc.visible = this.ring.visible = this.dot.visible = this.beam.visible = false; this.shade.material.uniforms.k.value = 0; this.shade.material.uniforms.b.value = 0; if (this.sign) this.sign.visible = false; if (this.board) this.board.visible = false; }
+  end() { U.uClear.value = 0; this.cup.clear(); this.play.held.add(this.play.tool); this.play.look(); this.lit = this.touching = this.note.visible = this.pop.visible = this.hint.visible = this.wheelP.visible = false; if (this.boss) this.boss.visible = false; this.player.hang = false; this.leaf.visible = this.bookOn = false; this.arc.visible = this.ring.visible = this.dot.visible = this.beam.visible = false; this.shade.material.uniforms.k.value = 0; this.shade.material.uniforms.b.value = 0; if (this.sign) this.sign.visible = false; if (this.board) this.board.visible = false; }
   /** the controls board: hangs ahead until a trigger is pulled, you walk off, or a minute goes by */
   teach() {
     if (!this.board) { const c = Object.assign(document.createElement('canvas'), { width: BOARD[0], height: BOARD[1] }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.29), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); this.board.renderOrder = 29; this.scene.add(this.board); }
@@ -127,7 +128,7 @@ this.teach();
       const m = h.mitt, B = h.src?.gamepad?.buttons; if (!m || !h.src) continue; const val = (i) => Math.max(B?.[i]?.value || 0, B?.[i]?.pressed ? 1 : 0), on = (i) => !!(B?.[i]?.touched || val(i) > 0.02);
       if (!h.laid) { const e = 1 - Math.exp(-22 * dt); m.obj.position.lerp(v1.set(0, 0, 0), e); m.obj.quaternion.slerp(q1.identity(), e); } h.laid = false; this.elbow(h, dt);
       if (h.does) { m.hold(gripOf(h.does, find)); m.pull = val(0); m.update(dt, 22); continue; }
-      let a = on(0) ? 0.34 + 0.66 * val(0) : 0, b = on(1) ? 0.12 + 0.88 * val(1) : 0, c = [3, 4, 5].some(on) ? 0.82 : 0; if (this.touching && h.side > 0) { a = 0; b = 0.94; c = 0.86; } if (h.hold) { const s = h.hold.b ? clamp(1.02 - h.hold.size * 3.1, 0.34, 0.86) : h.hold.nade ? 0.72 : 0.6; a = Math.max(a, s * 0.92); b = s; c = s * 0.8; } W.fill(b); W.fill(a, 0, 4); W.fill(c, 16, 21); W.fill(0, 22); const f = (h.free ||= { p: new Float32Array(N), G: gripOf('axeS', find).G, ao: null }); mix(LOOSE, SHUT, W, f.p); m.pull = 0; m.hold(f); m.update(dt, 34);
+      let a = on(0) ? 0.34 + 0.66 * val(0) : 0, b = on(1) ? 0.12 + 0.88 * val(1) : 0, c = [3, 4, 5].some(on) ? 0.82 : 0; if (this.touching && h.side > 0) { a = 0; b = 0.94; c = 0.86; } if (h.hold) { const s = h.hold.b ? clamp(1.02 - h.hold.size * 3.1, 0.34, 0.86) : h.hold.nade ? 0.72 : 0.6; a = Math.max(a, s * 0.92); b = s; c = s * 0.8; } W.fill(b); W.fill(a, 0, 4); W.fill(c, 16, 21); W.fill(0, 22); const f = (h.free ||= { p: new Float32Array(N), G: gripOf('axeS', find).G, ao: null }); mix(LOOSE, SHUT, W, f.p); if (h.cup?.on) f.p.set(BOWL); m.pull = 0; m.hold(f); m.update(dt, h.cup?.on ? 15 : 34);
     }
   }
   // tools in the right hand, and the bow in the left
@@ -179,7 +180,7 @@ this.teach();
     this.head(v1); cam.getWorldQuaternion(q1); const f = v2.set(0, 0, -1).applyQuaternion(q1), yaw = Math.atan2(-f.x, -f.z), dive = f.y; p.yaw = yaw; p.eye = clamp(cam.position.y + this.lift, 0.7, 2.1);
     if (this.settle) { if (--this.settle) return; const w = p.spawnYaw ?? 0; this.turn(w - yaw); this.place(p.pos.x, p.pos.z); return; }
     // real steps in the room move the player too
-    p.pos.x = v1.x; p.pos.z = v1.z; p.low = cam.position.y + this.lift < 1.15; this.reach.update(dt, L, R, yaw); this.head(v1);
+    p.pos.x = v1.x; p.pos.z = v1.z; p.low = cam.position.y + this.lift < 1.15; this.reach.update(dt, L, R, yaw); this.cup.update(dt, L, R); this.head(v1);
     const g0 = this.play, ax = (h, i) => { const v = h?.src?.gamepad?.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : v; };
     const mx = ax(L, 2), mz = ax(L, 3), moving = Math.hypot(mx, mz); this.dim = damp(this.dim, moving && this.app.prefs.dim ? (0.35 + clamp(moving) * 0.45) * (this.play.ride.on ? 0.55 : 1) : 0, 9, dt); { const m = this.play.ride.m || null; if (!this.play.ride.on) this.seat = 0; if (m !== this.astride) { this.astride = m; if (m) { this.shade.material.uniforms.b.value = 1; this.turn(angDiff(yaw, m.yaw + Math.PI)); } } } { const g = this.play, bad = clamp(g.flash + clamp((40 - g.hp) / 50) * 0.7); this.shade.material.uniforms.k.value = Math.max(this.dim, bad * 0.85); this.shade.material.uniforms.r.value = clamp(bad * 1.6); const cold = clamp((34 - g.kit.v.warm) / 30); this.shade.material.uniforms.f.value = cold * (1 - clamp(bad * 2)); if (cold > 0.05) this.shade.material.uniforms.k.value = Math.max(this.shade.material.uniforms.k.value, cold * 0.6); const F = g.kit.ill.fx, ail = clamp(Math.max(F.sway, F.hot)); this.shade.material.uniforms.s.value = ail; if (ail > 0.05) this.shade.material.uniforms.k.value = Math.max(this.shade.material.uniforms.k.value, ail * (0.6 + 0.12 * Math.sin(this.world.t * 1.6))); const B = this.shade.material.uniforms.b; B.value = damp(B.value, this.black, 14, dt); }
     if (this.bookOn) { this.moving = this.running = false; } else { this.moving = moving > 0; if (L?.src?.gamepad?.buttons[3]?.pressed && !this.l3) this.dash = !this.dash; this.l3 = L?.src?.gamepad?.buttons[3]?.pressed; if (!moving) this.dash = false; this.running = this.app.running = !!this.dash && !g0.kit.blown && moving > 0.5; }

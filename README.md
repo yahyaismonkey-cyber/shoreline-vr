@@ -53,6 +53,7 @@ Everyone connects straight to each other, so there is no server to pay for. Your
 | B | Jump. Hold it in the air to glide |
 | X | Pack, crafting, blueprints, map and options |
 | Y | Eat, drink or bandage, whatever you need most |
+| Your hand in water, palm up | Scoop some up. Lift it to your mouth to drink, tip your hand and it runs out |
 
 The controls are also on a board in front of you when you start.
 

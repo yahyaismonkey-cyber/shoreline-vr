@@ -30,7 +30,7 @@ export class Reach {
     for (const h of [L, R]) {
       if (!h) continue; const p = this.track(h, dt), B = h.src.gamepad?.buttons, sq = !!B?.[1]?.pressed, tr = !!B?.[0]?.pressed; if (h.hold && h.hold.b && g.loose.p.held !== h.hold.b) h.hold = null;
       if (h.hold) { if (!(h.hold.by ? tr : sq)) this.drop(h); else this.keep(h, p, dt, tr && !h.tr0); }
-      else if (sq && !h.sq0) this.take(h, p, L, R); else if (!sq) this.feel(h, p, dt, L);
+      else if (sq && !h.sq0) { if (!h.cup?.on) this.take(h, p, L, R); } else if (!sq) this.feel(h, p, dt, L);
       if (h.hold) this.busy |= h.side < 0 ? 1 : 2; h.sq0 = sq; h.tr0 = tr;
     }
     this.pull(dt); this.swim(dt, L, R);

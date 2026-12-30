@@ -12,7 +12,7 @@ export const STATE = { cold: ['Freezing', 'Find a fire, a roof or a warmer coat'
 const mast = 'mast0';
 export const QUESTS = [
   { id: 'wood', t: 'Gather 40 wood', d: 'Pick up sticks and driftwood along the beach, or break branches off a tree with your bare hands.', num: (k) => [k.did.wood || 0, 40], xp: 25 },
-  { id: 'meal', t: 'Eat and drink', d: 'Coconuts lie under the palms and do both. The falls inland have fresh water.', num: (k) => [(k.did.eat ? 1 : 0) + (k.did.drink ? 1 : 0), 2], xp: 25 },
+  { id: 'meal', t: 'Eat and drink', d: 'Coconuts lie under the palms and do both. The falls inland have fresh water: scoop it up in your hand.', num: (k) => [(k.did.eat ? 1 : 0) + (k.did.drink ? 1 : 0), 2], xp: 25 },
   { id: 'axe', t: 'Get a stone axe', d: 'Someone left one near the camp. Or craft one: open your pack and choose Craft.', num: (k) => [k.n.axeS || k.n.axeI || k.n.axeC ? 1 : 0, 1], xp: 30 },
   { id: 'hunt', t: 'Bring down your first game', d: 'Geese feed on the beach by the camp and deer graze the meadow above it. Crouch, go slowly, and keep the wind in your face. A thrown spear or an arrow will do it.', num: (k) => [k.did.game ? 1 : 0, 1], xp: 40 },
   { id: 'home', t: 'Build somewhere to sleep', d: 'Lay a foundation, put up walls and a roof, then craft a bed. If you die, you wake up in it.', num: (k) => [k.did.bed ? 1 : 0, 1], xp: 60 },
@@ -56,7 +56,7 @@ export class Kit {
   // ---- eating ----
   eat(id) { const e = eatOf(id); if (!e || !this.has(id)) return null; const v = this.v; this.add(id, -1); v.food = clamp(v.food + (e.food || 0), 0, 100); v.water = clamp(v.water + (e.water || 0), 0, 100); v.warm = clamp(v.warm + (e.warm || 0), 0, 100); this.heal += e.hp || 0; if (e.bleed) { this.bleed = 0; this.ill.t.open = 0; } let cured = false; if (e.cure) cured = this.ill.cure(e.cure, e.weak); if (e.food) this.did.eat = 1; if (e.water > 5) this.did.drink = 1; let ill = false; if (e.sick && this.s('gut') < 3 && Math.random() < e.sick) { this.ill.catch('gut', 0.2); ill = true; } return { ill, cured }; }
   /** foul: still water, straight from the swamp */
-  drink(n = 34, foul = false) { this.v.water = clamp(this.v.water + n, 0, 100); this.did.drink = 1; if (foul && this.s('gut') < 3 && Math.random() < 0.34 * this.hard.need ** 0.5) { this.ill.catch('gut', 0.15); return true; } return false; }
+  drink(n = 34, foul = false, k = 1) { this.v.water = clamp(this.v.water + n, 0, 100); this.did.drink = 1; if (foul && this.s('gut') < 3 && Math.random() < 0.34 * k * this.hard.need ** 0.5) { this.ill.catch('gut', 0.15); return true; } return false; }
   best() { const v = this.v, L = ['stew', 'steak', 'fishc', 'beans', 'roast', 'jerky', 'coconut', 'corn', 'pear', 'berries', 'mushroom'].filter((i) => this.n[i]); if (!L.length) return null; const lack = 100 - v.food, dry = v.water < v.food; return L.sort((a, b) => { const f = (i) => { const e = eatOf(i); return -Math.abs(lack - (e.food || 0)) + (dry ? (e.water || 0) * 1.5 : 0); }; return f(b) - f(a); })[0]; }
   // ---- how it goes from one moment to the next. Returns health lost or won ----
   tick(dt, e) {

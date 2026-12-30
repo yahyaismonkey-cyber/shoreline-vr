@@ -24,8 +24,8 @@ import { Phys } from './phys.js';
 import { Strew } from './strew.js';
 import { clamp, lerp, damp, smooth } from './util.js';
 export const QUALITY = {
-  high: { ground: 1024, props: 1024, leaf: 512, real: 0, realTex: 512, tile: 192, trees: [20, 74], grass: 230000, grassR: 27, shadow: 54, smap: 4096, lod: 2.2, near: 46, cover: 1, flakes: 2600, aniso: 8, ratio: 1.75 },
-  low: { low: true, ground: (globalThis.navigator?.deviceMemory ?? 4) >= 8 ? 1024 : 512, props: 512, leaf: 256, real: 1, realTex: 384, tile: 96, trees: [14, 42], grass: 42000, grassR: 15, shadow: 34, smap: 2048, lod: 1.5, near: 26, cover: 0.5, flakes: 1200, aniso: 2, ratio: 1.25 },
+  high: { ground: 1024, props: 1024, leaf: 512, real: 0, realTex: 512, tile: 256, trees: [20, 74], grass: 230000, grassR: 27, shadow: 54, smap: 4096, lod: 2.2, near: 46, cover: 1, flakes: 2600, aniso: 8, ratio: 1.75 },
+  low: { low: true, ground: (globalThis.navigator?.deviceMemory ?? 4) >= 8 ? 1024 : 512, props: 512, leaf: 512, real: 1, realTex: 384, tile: 192, trees: [14, 42], grass: 42000, grassR: 15, shadow: 34, smap: 2048, lod: 1.5, near: 26, cover: 0.5, flakes: 1200, aniso: 2, ratio: 1.25 },
 };
 const gk = (i, j) => (i + 2048) * 8192 + j + 2048; // one number per square of the collision grid
 export class World {
