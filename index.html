@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="load">
+<head>
+<meta charset="utf-8">
+<title>Kindling: the wild country</title>
+<meta name="description" content="A survival game for the Meta Quest that runs in the browser. Wash up on a tropical island and make it through 8 km of jungle, desert, snow, wetlands and a volcano with your own two hands: gather, craft, build, hunt, ride, sail and fly, alone or with friends who hear you when they stand close.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" href="./fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./img/load1.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="./ui.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="3D view of the world"></canvas>
+<div id="load" role="status"><div id="art"><i></i><i></i><i></i></div><div class="mark"><b>Kindling</b><p id="loadText">Loading the island</p><div id="barBox"><div id="bar"></div></div><p id="tip">Dry off by a fire before the sun goes down. Wet clothes are what kill you at night.</p></div></div>
+<main id="title">
+  <h1>Kindling</h1>
+  <div id="menu"><button id="vr" type="button" hidden>Enter VR</button><button id="with" type="button" aria-expanded="false" aria-controls="crew" hidden>Play together</button><button id="fresh" type="button" hidden>New game</button><div id="hards" role="group" aria-label="How hard"></div></div>
+  <form id="crew" hidden autocomplete="off"><div class="f"><label for="crewName">Your name</label><input id="crewName" type="text" maxlength="16" placeholder="Anything you like"></div><div class="f"><label for="crewCode">Secret word</label><input id="crewCode" type="text" maxlength="20" placeholder="Empty: anybody can join" aria-describedby="crewHelp"></div><p id="crewHelp">Friends who type the same word land in the same game as you.</p><div class="f"><span id="lookL">You look like</span><div class="seg" id="crewLook" role="group" aria-labelledby="lookL"><button type="button" data-girl="0">A man</button><button type="button" data-girl="1">A woman</button></div></div><div class="f"><span id="pvpT">Players can hurt each other</span><button type="button" id="crewPvp" class="sw" aria-labelledby="pvpT">Off</button></div><div class="go"><button class="big" id="crewGo" type="submit" disabled>Join</button><button type="button" class="ask" id="crewNo">Not now</button></div><p id="crewWho" role="status"></p><p>Give your friends this page’s address and the secret word. You hear each other when you stand close, like in real life.</p></form>
+  <p id="hardP"></p>
+  <section id="wear" hidden><h2>Play it in your Meta Quest</h2><p>You walk, climb, build and fight with your own two hands, so there is no flat version.</p><ol><li><span>Put on the headset and open <b>Browser</b>.</span></li><li><span>Go to <b id="wearAt">yahyaismonkey-cyber.github.io/shoreline-vr</b>.</span></li><li><span>Pull the trigger on <b>Enter VR</b>.</span></li></ol><p id="wearWhy" hidden>VR can’t start in this preview, so here you can only look around.</p></section>
+  <div id="foot"><button id="credits" type="button" class="plain">Credits</button><div id="scene"><p><b id="sceneT"></b><span id="sceneH"></span></p><ul id="lands" aria-label="Look around the country"></ul></div></div>
+</main>
+<dialog id="thanks" aria-label="Credits"><h2>Who made the models and pictures</h2><div></div><button type="button" class="big" id="thanksNo">Close</button></dialog>
+<section id="hud">
+  <div id="fever"></div><div id="frost"></div><div id="hurt"></div><div id="glass"></div><div id="ouch"></div>
+  <canvas id="compass"></canvas><div class="thin" id="air"><i></i></div>
+  <div id="task"><button id="goal" type="button"><i></i><b id="goalT"></b><span id="goalN"></span><span id="goalD"></span></button></div>
+  <div id="corner"><p id="clock"><b></b><span></span></p></div>
+  <div id="foe" hidden role="img" aria-label="The Warden’s health"><b>The Warden</b><div><i></i><u></u></div><span></span></div>
+  <div id="sign" aria-live="polite"><b></b><span></span></div>
+  <i id="dot"></i><i id="hit"></i>
+  <button id="use" type="button" hidden><span id="useText"></span></button>
+  <div id="toast" role="status"></div>
+  <div id="tags" aria-hidden="true"></div><ul id="party" aria-label="Players with you" hidden></ul>
+  <div id="talkBox"><div id="chatLog" role="log" aria-label="Messages"></div><div id="mic" hidden><span></span><i></i></div></div>
+  <div id="card" hidden><p><b id="cardName"></b><span id="cardCost"></span></p><p id="cardWhy"></p></div>
+  <div id="stock"><span><u id="woodI"></u><b id="woodN" aria-label="Wood">0</b></span><span><u id="stoneI"></u><b id="stoneN" aria-label="Stone">0</b></span></div>
+  <div id="belt"><div class="thin" id="puffBox"><i id="puff"></i></div><p id="holding"></p><div id="bar4" role="toolbar" aria-label="Tools"></div></div>
+  <div id="base"><ul id="states"></ul><button id="radar" type="button" aria-label="Open the map"><canvas id="radarCv"></canvas></button><ul id="vit">
+    <li role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><span id="hpI"></span><div id="hpBar"><i></i></div><b></b></li>
+    <li role="meter" aria-label="Water" aria-valuemin="0" aria-valuemax="100"><span id="waterI"></span><div id="waterBar"><i></i></div><b></b></li>
+    <li role="meter" aria-label="Food" aria-valuemin="0" aria-valuemax="100"><span id="foodI"></span><div id="foodBar"><i></i></div><b></b></li>
+    <li role="meter" aria-label="Warmth" aria-valuemin="0" aria-valuemax="100"><span id="warmI"></span><div id="warmBar"><i></i></div><b></b></li>
+  </ul></div>
+  <div id="side2"><ul id="feed" aria-live="polite"></ul><p id="ammo" hidden><b></b><span></span></p></div>
+  <div id="wheel" hidden><canvas id="wheelCv" width="1240" height="1240" aria-label="Choose"></canvas></div>
+</section>
+<section id="down" aria-label="You died"><div class="say"><b></b><p id="downP"></p><button class="big" id="wake" type="button">Respawn</button></div></section>
+<section id="end" aria-label="The plane"><div id="ending"><b class="h"></b><p id="endP"></p><ul id="endS"></ul><div class="tray"><button class="big" id="home" type="button">Go home</button><button class="big alt" id="stay" type="button">Stay</button></div></div></section>
+<section id="book" tabindex="-1" data-tab="pack" aria-label="Your things">
+  <header><p id="when"><b></b><span></span></p><div id="pager"><div id="tabs" role="tablist"></div></div><button id="shut" type="button">Close</button></header>
+  <div id="page"></div>
+  <div id="chart" hidden><canvas id="sheet" aria-label="Map of the country"></canvas><aside id="side"></aside></div>
+</section>
+<div id="veil"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
