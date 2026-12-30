@@ -12,7 +12,7 @@ You wash up on a tropical island with nothing in your hands. Past the bay lie 8 
 
 ### Or download it
 
-**[Download Kindling.zip](https://github.com/yahyaismonkey-cyber/shoreline-vr/releases/latest/download/Kindling.zip)** (72 MB). The whole game is one file and needs no internet.
+**[Download Kindling.zip](https://github.com/yahyaismonkey-cyber/shoreline-vr/raw/main/Kindling.zip)** (72 MB). The whole game is one file and needs no internet.
 
 - **On the headset:** download the zip in Browser, find it in **Files** and choose **Extract**, then open **Kindling.html** and press **Enter VR**.
 - **On a computer with a VR headset connected:** unzip it, double-click **Kindling.html** in Chrome or Edge and press **Enter VR**.
