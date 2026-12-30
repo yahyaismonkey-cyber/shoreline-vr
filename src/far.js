@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { U, raw, OUT } from './core.js';
 import { OZ } from './gen.js';
 import { clamp, smooth, lerp } from './util.js';
+import { SPRAY, skip } from './flora.js';
 const M = 2048, KIN = ['jungle', 'forest', 'desert', 'snow', 'swamp', 'volcano', 'grass', 'shore'];
 //                 four kinds of tree for each kind of country
 const WOODS = [['JungleTree_A', 'JungleTree_B', 'JungleTree_C', 'JungleTree_D'], ['pineA', 'oakA', 'pineC', 'birch'], ['saguaroA', 'saguaroB', 'saguaroA', 'saguaroA'], ['pineA', 'pineC', 'pineC', 'pineB'], ['JungleTree_D', 'JungleTree_B', 'snag', 'Bamboo_Clump_A'], ['snag', 'snag', 'snag', 'snag'], ['oakA', 'oakB', 'ashtree', 'birch'], ['Palm_A', 'Palm_B', 'Palm_C', 'Palm_E']];
@@ -88,7 +89,7 @@ ${FARLAND}void main(){gl_Position=vec4(2.,2.,2.,1.);if(uUnder>.5)return;float S=
         fragmentShader: /* glsl */`uniform sampler2D tAl,tNo;varying vec2 vUv;varying vec4 vT;varying vec3 vP,vTint;varying float vK,vS;
 //GLSL
 void main(){float dt=give(gl_FragCoord.xy);if(dt<1.-vK)discard;float col=mod(floor(vT.x)+step(.5,fract(vT.x)),6.);vec2 u=clamp(vUv,.012,.988),uv=vec2((vT.z*6.+col+u.x)/12.,(vT.y+u.y)/${n}.);vec2 dx=dFdx(vUv)/vec2(12.,${n}.),dy=dFdy(vUv)/vec2(12.,${n}.);vec4 c=textureGrad(tAl,uv,dx*.7,dy*.7);vec2 q=dx*vec2(textureSize(tAl,0));float l=max(0.,.5*log2(max(dot(q,q),1e-6)));float a=c.a*(1.+l*.26);if(a<.36+.18*dt)discard;c.rgb=min(c.rgb/max(c.a,.05),vec3(1.));
- vec3 al=c.rgb*c.rgb*vec3(vTint.x,vTint.y,.9);if(vTint.z>1.5)al=mix(al,vec3(.76,.82,.9),smoothstep(.22,.62,c.g+texture2D(tNoise,vP.xz*.5+vP.y*.23).r*.3-.08)*.66);vec4 nt=textureGrad(tNo,uv,dx,dy);vec3 n=normalize(nt.xyz/max(nt.a,.05)*2.-1.);float cs=cos(vT.w),sn=sin(vT.w);n=vec3(n.x*cs+n.z*sn,n.y,-n.x*sn+n.z*cs);
+ vec3 al=c.rgb*c.rgb*vec3(vTint.x,vTint.y,.9);${skip(flora.big) && `${skip(flora.big)}{}else al*=vec3(.8,1.02,.84);`}if(vTint.z>1.5)al=mix(al,vec3(.76,.82,.9),smoothstep(.22,.62,c.g+texture2D(tNoise,vP.xz*.5+vP.y*.23).r*.3-.08)*.66);vec4 nt=textureGrad(tNo,uv,dx,dy);vec3 n=normalize(nt.xyz/max(nt.a,.05)*2.-1.);float cs=cos(vT.w),sn=sin(vT.w);n=vec3(n.x*cs+n.z*sn,n.y,-n.x*sn+n.z*cs);${skip(flora.big)}${SPRAY('vP', 'n', 'al', 0.9, 'vUv*11.+vec2(vT.w*5.3+floor(vT.x)*3.7,vT.w*9.1)')}
  vec3 V=normalize(cameraPosition-vP);float nl=dot(n,uLit);float w=saturate(nl*.7+.3);w*=w;float b=pow(saturate(dot(V,-uLit)),4.)*.6+.5*saturate(-nl*.85+.1);vec2 sh=texture2D(tFarS,farUv(vP.xz)).rg;float deep=mix(.42,1.,smoothstep(.12,.72,vS));vec3 o=al*.3183*(uSunCol*(1.-uStorm*.93)*sh.r*cloudShade(vP.xz)*deep*(w*1.2+b*vec3(1.42,1.24,.34))+ambient(n)*sh.g*deep*mix(vec3(.5,.58,.34),vec3(1.),smoothstep(.2,.8,vS)));gl_FragColor=vec4(air(o,vP),1.);${OUT}}` });
       const me = new THREE.Mesh(g, mt); me.frustumCulled = false; me.renderOrder = 2; this.group.add(me); this.rings.push({ me, u: u.uRing.value, n: c.length }); return me; };
     if (this.low) { ring(9.5, 104, 300, 1); ring(24, 270, 900, 1.35); } else { ring(7.6, 104, 460, 1); ring(17, 420, 1600, 1.3); }

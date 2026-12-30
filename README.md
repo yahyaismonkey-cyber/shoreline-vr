@@ -12,7 +12,7 @@ You wash up on a tropical island with nothing in your hands. Past the bay lie 8 
 
 ### Or download it
 
-**[Download Shoreline.zip](https://github.com/yahyaismonkey-cyber/shoreline-vr/raw/main/Shoreline.zip)** (72 MB). The whole game is one file and needs no internet.
+**[Download Shoreline.zip](https://github.com/yahyaismonkey-cyber/shoreline-vr/raw/main/Shoreline.zip)** (76 MB). The whole game is one file and needs no internet.
 
 - **On the headset:** download the zip in Browser, find it in **Files** and choose **Extract**, then open **Shoreline.html** and press **Enter VR**.
 - **On a computer with a VR headset connected:** unzip it, double-click **Shoreline.html** in Chrome or Edge and press **Enter VR**.
@@ -28,7 +28,11 @@ Everyone connects straight to each other, so there is no server to pay for. Your
 
 - **Real hands.** Grab, throw, climb, swim, eat, draw a bow and pull the pin of a grenade with your own two hands.
 - **Physics on everything.** Trees fall and crush things, crates roll and float, bases collapse when you take out what holds them up, arrows drift in the wind.
-- **Weather.** Fronts roll in: rain, snow, fog, lightning, sandstorms. Wet clothes at night can kill you.
+- **Voices.** 250 spoken lines: your own character, scavengers, soldiers and a crackling radio. And one more that almost nobody will ever hear.
+- **Real sounds.** Guns, animals, footsteps, surf, rain and thunder are recordings.
+- **Supply drops.** A cargo plane lets a crate down on a parachute. Follow the orange smoke, but others saw it too.
+- **Scavengers.** Armed people who camp at the big places and shout to each other when they spot you.
+- **Weather and light.** Gold and rose evenings, starry nights. Fronts roll in: rain, snow, fog, lightning, sandstorms. Wet clothes at night can kill you.
 - **More than 40 kinds of animal.** Hunt them, run from them, or feed a horse until it lets you ride.
 - **Getting around.** Walk, swim, climb, ride, sail a raft or jump off a cliff with a glider. No fast travel.
 - **Building.** Foundations, walls, doors and furniture, workbenches in three levels, and blueprints to learn.
@@ -58,4 +62,4 @@ It is a plain web page with no build step. Any web server that serves this folde
 
 ## Credits
 
-The models, pictures and libraries come from many generous people. The full list is under **Credits** on the start page, and the licence texts are in [`license`](license) and [`vendor`](vendor).
+The models, pictures, sounds and libraries come from many generous people. The full list is under **Credits** on the start page, and the licence texts are in [`license`](license) and [`vendor`](vendor).

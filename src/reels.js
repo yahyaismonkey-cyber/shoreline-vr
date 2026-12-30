@@ -1,0 +1,14 @@
+// Real recordings: guns, animals, steps, tools, water and weather. All of them sit in one small file and are cut out of it as they are needed.
+// Until it has arrived (or where a browser can't read it) the sounds made in code in audio.js take over.
+import { clamp } from './util.js';
+export class Reels {
+  constructor(ctx, out) { this.a = ctx; this.out = out; this.last = {}; this.live = 0; this.load().catch(() => {}); }
+  async load() { const at = (n) => fetch(new URL(`../data/sounds.${n}`, import.meta.url)), [ix, bin] = await Promise.all([at('json').then((r) => r.json()), at('ogg').then((r) => r.arrayBuffer())]); this.buf = await this.a.decodeAudioData(bin); this.ix = ix; this.beds = {}; for (const k in ix) if (k[0] === 'L') this.beds[k.slice(2)] = this.bed(ix[k][0]); }
+  /** something that goes on: fire, waves, rain. Silent until its gain is raised */
+  bed([t, d]) { const a = this.a, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), p = a.createStereoPanner?.(); s.buffer = this.buf; s.loop = true; s.loopStart = t; s.loopEnd = t + d; f.type = 'lowpass'; f.frequency.value = 20000; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(this.out); else g.connect(this.out); s.start(0, t + Math.random() * d * 0.9); return { s, f, g, p }; }
+  set(name, v, k = 0.4, o = {}) { const b = this.beds?.[name]; if (!b) return; const t = this.a.currentTime; b.g.gain.setTargetAtTime(v, t, k); if (o.cut) b.f.frequency.setTargetAtTime(o.cut, t, k); if (o.rate) b.s.playbackRate.setTargetAtTime(o.rate, t, k); if (o.pan !== undefined && b.p) b.p.pan.setTargetAtTime(clamp(o.pan, -1, 1), t, 0.08); }
+  /** one recording, v loud. pan: left -1, right 1. at: seconds from now. rate: slower is deeper. cut: what the air or a wall leaves of it. vary: how much no two are alike */
+  play(name, v = 1, pan = 0, { at = 0, rate = 1, cut = 0, vary = 0.07, n } = {}) {
+    const L = this.ix?.[name]; if (!L) return false; if (v < 0.003 || this.live > 40) return true; let i = n ?? Math.floor(Math.random() * L.length); if (n === undefined && L.length > 1 && i === this.last[name]) i = (i + 1) % L.length; this.last[name] = i; const [t, d] = L[i % L.length], a = this.a, w = a.currentTime + at, s = a.createBufferSource(), g = a.createGain(), p = a.createStereoPanner?.(); s.buffer = this.buf; const r = rate * (1 + (Math.random() - 0.5) * 2 * vary); s.playbackRate.value = r; g.gain.value = v; let e = s; if (cut && cut < 18000) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; e = s.connect(f); } e.connect(g); if (p) { p.pan.value = clamp(pan, -1, 1); g.connect(p).connect(this.out); } else g.connect(this.out); this.live++; s.onended = () => { this.live--; g.disconnect(); p?.disconnect(); }; s.start(w, t, d); return true;
+  }
+}

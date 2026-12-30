@@ -1,6 +1,6 @@
 // What flies off things: splinters and stone chips, dust that hangs for a moment, gun smoke, and the empty cases a gun throws out.
 import * as THREE from 'three';
-import { raw, OUT } from './core.js';
+import { raw, THIN } from './core.js';
 import { Build, ico, cyl, V, HP } from './build.js';
 import { clamp } from './util.js';
 const CHIPS = 72, DUST = 40, CASES = 10, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3();
@@ -18,7 +18,7 @@ export class Grit {
     this.dust = new THREE.Mesh(g, raw({ transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: `attribute vec4 b,c;varying vec2 q;varying vec4 vc;varying float s;
 //GLSL
 void main(){s=floor(c.a)*.7;q=mat2(cos(s),sin(s),-sin(s),cos(s))*position.xy;vc=vec4(c.rgb*(uSkyA*.62+uSunCol*.085),1.)*fract(c.a);vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),T=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);vec3 p=b.xyz+(R*position.x+T*position.y)*b.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      fragmentShader: `varying vec2 q;varying vec4 vc;varying float s;void main(){float n=sin(q.x*4.3+s)*sin(q.y*3.7+s*1.7)*.5+sin(q.x*8.1-s*2.)*sin(q.y*9.3+s)*.25;float r=smoothstep(1.,.1,length(q)+n*.34);gl_FragColor=vc*r*r;${OUT}}` }));
+      fragmentShader: `varying vec2 q;varying vec4 vc;varying float s;void main(){float n=sin(q.x*4.3+s)*sin(q.y*3.7+s*1.7)*.5+sin(q.x*8.1-s*2.)*sin(q.y*9.3+s)*.25;float r=smoothstep(1.,.1,length(q)+n*.34);gl_FragColor=vc*r*r;${THIN}}` }));
     this.dust.frustumCulled = false; this.dust.renderOrder = 9; this.dust.layers.set(4); this.dust.visible = false; scene.add(this.dust);
   }
   puff(p, v, size, grow, life, c, a, rise = 0.15) { if (this.D.length >= DUST) this.D.shift(); this.D.push({ p: p.clone(), v, size, grow, life, t: 0, c, a, rise, seed: Math.floor(rnd(0, 9)) }); }

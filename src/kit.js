@@ -6,7 +6,7 @@ import { Ills } from './ills.js';
 export const HARD = {
   easy: { name: 'Relaxed', keep: 1, need: 0.5, harm: 0.5, calm: 0.6, tip: 'Hunger comes slowly, animals keep to themselves, and you keep everything when you die.' },
   normal: { name: 'Normal', need: 1, harm: 1, calm: 1, tip: 'As it was meant to be. When you die, your pack stays where you fell.' },
-  hard: { name: 'Hard', need: 1.45, harm: 1.5, calm: 1.25, tip: 'Hungrier, colder, and they can smell you from further off.' },
+  hard: { name: 'Hard', need: 1.45, harm: 1.5, calm: 1.25, tip: 'Hungrier, colder, and animals smell you from further off.' },
 };
 export const STATE = { cold: ['Freezing', 'Find a fire, a roof or a warmer coat'], hot: ['Too hot', 'Find shade or water. A hat helps'], hungry: ['Starving', 'Eat something'], dry: ['Dying of thirst', 'Drink something'], bleed: ['Bleeding', 'Use a bandage'], over: ['Overloaded', 'You can’t run. Put something down, or make a bigger bag'], wet: ['Soaked', 'You lose heat faster until you dry off'], tired: ['Out of breath', ''], air: ['Out of air', 'Get to the surface'] };
 const mast = 'mast0';

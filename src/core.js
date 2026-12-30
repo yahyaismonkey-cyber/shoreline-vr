@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), n1 = (v = 0) => ({ value: v }), tx = () => ({ value: null });
 export const U = {
-  uTime: n1(), uCam: v3(), uSunDir: v3(0, 1, 0), uLit: v3(0, 1, 0), uSunCol: v3(), uSkyA: v3(), uGndA: v3(), uHaze: n1(0.0011), uStorm: n1(), uNight: n1(), uWind: n1(0.5), uNear: n1(52), uEye: n1(1), uShadeK: n1(1), uUnder: n1(0), uJit: n1(0), uHard: n1(1), uMist: n1(0.5), uClear: n1(0), uMip: n1(0), uMipK: n1(1), uStormC: v3(0.92, 0.98, 1.06), uRain: n1(0), uWet: n1(0), uFog: n1(0), uFlash: n1(0), uBow: n1(0), uBlow: { value: new THREE.Vector2(2, 3) }, uDrift: { value: new THREE.Vector2() },
+  uTime: n1(), uCam: v3(), uSunDir: v3(0, 1, 0), uLit: v3(0, 1, 0), uSunCol: v3(), uSkyA: v3(), uGndA: v3(), uHaze: n1(0.0011), uStorm: n1(), uNight: n1(), uWind: n1(0.5), uNear: n1(52), uEye: n1(1), uShadeK: n1(1), uUnder: n1(0), uJit: n1(0), uHard: n1(1), uMist: n1(0.5), uClear: n1(0), uFill: n1(0), uToe: n1(0), uMip: n1(0), uMipK: n1(1), uStormC: v3(0.92, 0.98, 1.06), uRain: n1(0), uWet: n1(0), uFog: n1(0), uFlash: n1(0), uBow: n1(0), uBlow: { value: new THREE.Vector2(2, 3) }, uDrift: { value: new THREE.Vector2() },
   tHeight: tx(), tNormal: tx(), tBiome: tx(), tZone: tx(), tMacro: tx(), uWin: { value: new THREE.Vector2() }, tDetail: tx(), tCover: tx(), tShade: tx(), tSky: tx(), tNoise: tx(),
   tFarH: tx(), tFarN: tx(), tFarA: tx(), tFarB: tx(), tFarS: tx(),
   tPano0: tx(), tPano1: tx(), uPano: v3(1, 0, 0), uSky: { value: new THREE.Vector4(0.46, 0, 0, 0.5) }, uCloudSun: v3(),
@@ -16,7 +16,7 @@ export const GAP = /* glsl */`float gap(vec3 p){vec2 q=p.xz-uLit.xz/max(uLit.y,.
 /** how strong daylight from the sky is against the sun: from how bright the sky itself looks */
 export const AMB = 1.2;
 export const GLSL = /* glsl */`
-uniform float uTime,uHaze,uStorm,uNight,uWind,uNear,uShadeK,uUnder,uJit,uHard,uMist,uClear,uMip,uMipK,uRain,uWet,uFog,uFlash,uBow; uniform vec2 uBlow,uDrift; uniform vec3 uStormC; uniform vec2 uWin; uniform sampler2D tZone,tFarN,tFarA,tFarB,tFarS; uniform highp sampler2D tFarH; uniform sampler2D tPano0,tPano1; uniform vec3 uPano,uCloudSun; uniform vec4 uSky; uniform vec3 uCam,uSunDir,uLit,uSunCol,uSkyA,uGndA; uniform highp sampler2D tHeight; uniform sampler2D tNormal,tBiome,tDetail,tCover,tShade,tSky,tNoise;
+uniform float uTime,uHaze,uStorm,uNight,uWind,uNear,uShadeK,uUnder,uJit,uHard,uMist,uClear,uFill,uMip,uMipK,uRain,uWet,uFog,uFlash,uBow; uniform vec2 uBlow,uDrift; uniform vec3 uStormC; uniform vec2 uWin; uniform sampler2D tZone,tFarN,tFarA,tFarB,tFarS; uniform highp sampler2D tFarH; uniform sampler2D tPano0,tPano1; uniform vec3 uPano,uCloudSun; uniform vec4 uSky; uniform vec3 uCam,uSunDir,uLit,uSunCol,uSkyA,uGndA; uniform highp sampler2D tHeight; uniform sampler2D tNormal,tBiome,tDetail,tCover,tShade,tSky,tNoise;
 #ifndef saturate
 #define saturate(a) clamp(a,0.,1.)
 #endif
@@ -69,11 +69,11 @@ uniform highp sampler2DShadow tSunMap;uniform mat4 uSunM;uniform vec3 uSunT;
 float sunMap(vec3 p){vec4 c=uSunM*vec4(p,1.);vec3 q=c.xyz/c.w;if(q.x<.004||q.y<.004||q.x>.996||q.y>.996||q.z>1.)return 1.;q.z-=uSunT.z;float k=smoothstep(uNear*.98,uNear*.8,length(p.xz-uCam.xz));if(k<=0.)return 1.;float s=texture(tSunMap,q);if(uSunT.y>.5){float a=dither(gl_FragCoord.xy)*6.2831853;vec2 o=vec2(cos(a),sin(a))*uSunT.x*1.7;s=(s+texture(tSunMap,vec3(q.xy+o,q.z))+texture(tSunMap,vec3(q.xy-o,q.z))+texture(tSunMap,vec3(q.xy+vec2(-o.y,o.x),q.z)))*.25;}return mix(1.,s,k);}
 #endif
 // how much open sky a point sees: under a closed canopy it is dim and green, at the top of it bright
-vec3 skyOpen(vec3 p){vec4 c=texture2D(tCover,mapUv(p.xz));float k=smoothstep(.08,.85,c.r)*(1.-saturate((p.y-landAt(p.xz))/max(c.b*44.,1.5)))*smoothstep(125.,60.,length(p.xz-uCam.xz));return mix(vec3(1.),vec3(.68,.78,.57),k);}
+vec3 skyOpen(vec3 p){vec4 c=texture2D(tCover,mapUv(p.xz));float k=smoothstep(.08,.85,c.r)*(1.-saturate((p.y-landAt(p.xz))/max(c.b*44.,1.5)))*smoothstep(125.,60.,length(p.xz-uCam.xz));return mix(vec3(1.),mix(vec3(.68,.78,.57),vec3(1.62,1.6,1.12)+vec3(.5,.52,.2)*smoothstep(.05,.5,uLit.y),uFill),k);}
 // sun on a leaf. s: how much reaches it straight; the rest comes strained green through the leaves above it, less when the sun is low or the roof is closed
 // the crater lake lights the walls round it
 vec3 lavaGlow(vec3 p,vec3 n){vec3 l=vec3(2450.,203.,-4950.)-p;float e=max(length(l.xz)-84.,0.);if(e>190.)return vec3(0.);vec3 L=normalize(vec3(l.x,l.y*.4-6.,l.z));return vec3(3.4,.92,.17)*(1.25*exp(-e/42.)*exp(-max(-l.y,0.)/50.)*(.3+.7*saturate(dot(n,L)*.8+.35))*(.94+.06*sin(uTime*1.7+l.x*.05)));}
-vec3 leafSun(vec3 p,float s){vec3 o=skyOpen(p);return mix(vec3(.16,.21,.055)*smoothstep(.02,.45,uLit.y)*o*o*o,vec3(1.),s);}
+vec3 leafSun(vec3 p,float s){vec3 o=skyOpen(p);return mix(vec3(.16,.21,.055)*smoothstep(.02,.45,uLit.y)*mix(o*o*o,vec3(1.7),uFill),vec3(1.),s);}
 `;
 // Every surface gets its daylight from one sky (uSkyA above, uGndA below). Left alone, the engine adds the sky picture's own light on top,
 // brightest from under the horizon, and washes all shade out; only its mirror images are kept
@@ -109,10 +109,13 @@ export function wire(m, o = {}) {
 }
 export const raw = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: o.vertexShader.replace('//GLSL', GLSL), fragmentShader: o.fragmentShader.replace('//GLSL', '#define PIXELS\n' + GLSL) });
 export const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+// the same for thin see-through layers: the colour itself is developed first and thinned out afterwards, so stacked smoke does not glow
+export const THIN = '\n{float A=gl_FragColor.a>0.?gl_FragColor.a:1.;gl_FragColor.rgb/=A;' + OUT + 'gl_FragColor.rgb*=A;}\n';
 
 // Our own film curve: soft shoulder, deep but coloured shadows. Used on screen and in the headset.
-export const FILM = /* glsl */`vec3 filmic(vec3 x){x=max(vec3(0.),x);x=mat3(.842,.0423,.0423,.0784,.8787,.0784,.0792,.0791,.8791)*x;x=clamp((log2(max(x,vec3(1e-6)))+12.47393)/16.5,0.,1.);vec3 x2=x*x,x4=x2*x2;x=15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;float l=dot(x,vec3(.2126,.7152,.0722));x=l+(pow(max(x,vec3(0.)),vec3(1.5))*1.12-l)*1.02;x=mat3(1.1969,-.0529,-.0529,-.098,1.1519,-.098,-.099,-.099,1.1511)*x;return pow(clamp(x,0.,1.),vec3(2.2));}`;
-THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `${FILM}\nvec3 CustomToneMapping( vec3 color ) { return filmic( color * toneMappingExposure ); }`);
+export const FILM = /* glsl */`vec3 filmic(vec3 x){x=max(vec3(0.),x);x=mat3(.842,.0423,.0423,.0784,.8787,.0784,.0792,.0791,.8791)*x;x=clamp((log2(max(x,vec3(1e-6)))+12.47393)/16.5,0.,1.);vec3 x2=x*x,x4=x2*x2;x=15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;float l=dot(x,vec3(.2126,.7152,.0722));x=l+(pow(max(x,vec3(0.)),vec3(1.5))*1.12-l)*1.02;//TOE
+x=mat3(1.1969,-.0529,-.0529,-.098,1.1519,-.098,-.099,-.099,1.1511)*x;return pow(clamp(x,0.,1.),vec3(2.2));}`;
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `uniform float uToe;\n${FILM.replace('//TOE', 'x*=1.+uToe*.9*pow(1.-clamp(x.g,0.,1.),6.);')}\nvec3 CustomToneMapping( vec3 color ) { return filmic( color * toneMappingExposure ); }`);
 
 // ---- files ----
 let done = 0, total = 0; export const progress = { cb: null }; const tick = () => progress.cb?.(++done, total);

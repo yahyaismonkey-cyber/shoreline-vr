@@ -21,10 +21,11 @@ import { Floor } from './floor.js';
 import { loadHand } from './hand.js';
 import { loadGrips } from './grips.js';
 import { Phys } from './phys.js';
+import { Strew } from './strew.js';
 import { clamp, lerp, damp, smooth } from './util.js';
 export const QUALITY = {
   high: { ground: 1024, props: 1024, leaf: 512, real: 0, realTex: 512, tile: 192, trees: [20, 74], grass: 230000, grassR: 27, shadow: 54, smap: 4096, lod: 2.2, near: 46, cover: 1, flakes: 2600, aniso: 8, ratio: 1.75 },
-  low: { low: true, ground: 512, props: 512, leaf: 256, real: 1, realTex: 384, tile: 96, trees: [14, 42], grass: 42000, grassR: 15, shadow: 34, smap: 2048, lod: 1.5, near: 26, cover: 0.5, flakes: 1200, aniso: 2, ratio: 1.25 },
+  low: { low: true, ground: (globalThis.navigator?.deviceMemory ?? 4) >= 8 ? 1024 : 512, props: 512, leaf: 256, real: 1, realTex: 384, tile: 96, trees: [14, 42], grass: 42000, grassR: 15, shadow: 34, smap: 2048, lod: 1.5, near: 26, cover: 0.5, flakes: 1200, aniso: 2, ratio: 1.25 },
 };
 const gk = (i, j) => (i + 2048) * 8192 + j + 2048; // one number per square of the collision grid
 export class World {
@@ -45,7 +46,7 @@ export class World {
 float ridge(vec2 p){return 1.-abs(texture2D(tNoise,p).r*2.-1.);}
 void main(){vec2 p=vP.xz*.021;float t=uTime*.006;vec2 w=texture2D(tNoise,p*.35+t).rg-.5;p+=w*.5;float a=ridge(p*.55+vec2(t,-t*.6)),b=ridge(p*1.7+w-vec2(t*1.3,t));float k=pow(a,7.)*.9+pow(b,11.)*.55;float edge=smoothstep(66.,84.,length(vP.xz-vec2(2450.,-4950.)));k+=edge*.55*b;float n=texture2D(tNoise,vP.xz*.21).g;float pulse=.8+.2*sin(uTime*.7+w.x*14.);vec3 hot=mix(vec3(1.6,.13,.01),vec3(5.,1.6,.22),smoothstep(.25,1.1,k))*pulse;vec3 skin=vec3(.05,.036,.034)*(.45+n)*(uSunCol*max(uLit.y,0.)*.3+uSkyA*.6)+vec3(.34,.03,.0)*smoothstep(.1,.5,k+n*.2);vec3 c=mix(skin,hot,smoothstep(.16,.46,k));gl_FragColor=vec4(aerial(c,vP),1.);${OUT}}` }); this.lava = new THREE.Mesh(g, m); this.lava.position.set(2450, this.lavaY, -4950); scene.add(this.lava); this.lights.push({ x: 2450, y: this.lavaY + 9, z: -4950, color: '#ff5a1c', power: 900, dist: 130 }); }
     this.sites = new Sites(this); this.goTo(0, 34);
-    this.bears.build();
+    this.strew = new Strew(this); this.bears.build();
   }
   // one new tile: trunks and boulders you can walk into, and its rivers and lakes
   tile(c, i, j, k) { const out = []; for (const t of c.t) if (t.sp.col) t.body = this.put({ x: t.x, z: t.z, r: t.sp.col * t.s * (t.sp.set ? 0.8 : 1), t, off: t.gone }, out); for (const r of c.r) { const S = r.s, top = r.y + S[1] * (r.k === 'cliff' ? 4.3 : 0.62); if (r.k === 'cliff') { const v = new THREE.Vector3(2.6 * S[0], 0, 0).applyQuaternion(new THREE.Quaternion().fromArray(r.q)); this.put({ x: r.x - v.x, z: r.z - v.z, x2: r.x + v.x, z2: r.z + v.z, r: 2.3 * S[2], y0: r.y - S[1] * 5, y1: top }, out); } else if (S[1] > 0.42) this.put({ x: r.x, z: r.z, r: Math.max(S[0], S[2]) * 0.86, y0: r.y - S[1] * 1.6, y1: top }, out); } this.tileCols.set(k, out); this.water.tile(i, j, k); this.bases.near?.(i, j); }
@@ -80,7 +81,7 @@ void main(){vec2 p=vP.xz*.021;float t=uTime*.006;vec2 w=texture2D(tNoise,p*.35+t
     this.sky.ground(this.biome(focus.x, focus.z), this.land.height(focus.x, focus.z) < -0.4, this.now || this.jump > 0 ? 1 : 1 - Math.exp(-dt * 0.8)); this.sky.update(hour, this.sun, this.hemi, this.day || 1, this.now); this.night = U.uNight.value; const d = this.sky.lightDir; if (this.shade.update(d, !this.shaded)) this.shaded = true; this.far_.update(d, this.now || !U.tFarS.value); this.now = false; const e = this.sky.environment(); if (e) this.scene.environment = e;
     // keep the close shadow map locked to whole texels so edges do not crawl
     const R = this.R, L = d.clone(); L.y = Math.max(L.y, 0.06); L.normalize(); const right = new THREE.Vector3(L.z, 0, -L.x).normalize(), up = new THREE.Vector3().crossVectors(L, right), tx = R * 2 / this.q.smap, a = Math.round(ahead.dot(right) / tx) * tx, b = Math.round(ahead.dot(up) / tx) * tx, c = ahead.dot(L), P = right.multiplyScalar(a).add(up.multiplyScalar(b)).addScaledVector(L, c); this.sun.target.position.copy(P); this.sun.position.copy(P).addScaledVector(L, 210); this.sun.target.updateMatrixWorld();
-    this.land.update(cams); this.flora.update(); this.sites.update(focus); if (far < 420) this.props.update(focus, this.q.low ? 0.6 : 1); this.life.update(focus); for (const f of this.anim) f(dt, this.t, this.night); this.flora.topple(dt); this.bases.update(dt);
+    this.land.update(cams); this.flora.update(); this.sites.update(focus); if (far < 420) this.props.update(focus, this.q.low ? 0.6 : 1); this.life.update(focus); for (const f of this.anim) f(dt, this.t, this.night); this.flora.topple(dt); this.strew?.update(focus); this.bases.update(dt);
     const near = this.lights.map((l) => [Math.hypot(l.x - focus.x, l.z - focus.z), l]).sort((x, y) => x[0] - y[0]); this.lamps.forEach((l, i) => { if (!near[i]) { l.intensity = 0; return; } const [dist, q] = near[i]; l.position.set(q.x, q.y, q.z); l.color.set(q.color); l.distance = q.dist; l.intensity = q.power * clamp((70 - dist) / 14); });
   }
   inside(x, z, y) { return this.bases.roofed(x, z, y) || this.shelters.some((s) => Math.hypot(x - s.x, z - s.z) < s.r && y > s.y - 0.5); }

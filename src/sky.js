@@ -20,7 +20,9 @@ vec3 scatter(vec3 d,vec3 l){float r0=RG+.06,mu=d.y;float dsc=r0*r0*(mu*mu-1.)+RG
   sR+=T*dn.x*dt;sM+=T*dn.y*dt;ms+=exp(-o)*(dn.x*BR+dn.y*BM)*dt*(exp(-od(r,max(ml,.02))*.45)*smoothstep(-.16,.25,ml));o+=e*dt*.5;}
  float c=dot(d,l);float pR=.0597*(1.+c*c),g=.78;float pM=.1194*(1.-g*g)*(1.+c*c)/((2.+g*g)*pow(1.+g*g-2.*g*c,1.5));return sR*BR*pR+sM*BM*pM+ms*.052;}
 void main(){float a=vUv.x*3.14159265,q=(vUv.y-.5)*2.;float e=sign(q)*q*q*1.5707963;vec2 s=normalize(uL.xz+vec2(1e-5));vec2 h=vec2(s.x*cos(a)-s.y*sin(a),s.x*sin(a)+s.y*cos(a));vec3 d=vec3(h.x*cos(e),sin(e),h.y*cos(e));if(d.y<0.)d.y*=.35;
- vec3 c=scatter(normalize(d),uL)*24.+scatter(normalize(d),uM)*uMoon*vec3(.62,.78,1.)+vec3(.0011,.0019,.0042)*(1.4-.5*abs(d.y));gl_FragColor=vec4(c,1.);}`;
+ vec3 c=scatter(normalize(d),uL)*24.+scatter(normalize(d),uM)*uMoon*vec3(.62,.78,1.)+vec3(.0011,.0019,.0042)*(1.4-.5*abs(d.y));
+ // evening and morning: gold round the sun, rose above it, violet overhead, dusty blue at your back
+ float g=smoothstep(.4,.09,uL.y)*smoothstep(-.17,-.015,uL.y);if(g>0.){float y=max(d.y,0.),t=dot(normalize(d.xz+vec2(1e-5)),s)*.5+.5,m=dot(c,vec3(.27,.53,.2));vec3 p=mix(vec3(1.9,.78,.2),vec3(1.72,.68,.6),smoothstep(.015,.17,y));p=mix(p,vec3(1.12,.76,1.3),smoothstep(.13,.42,y));p=mix(vec3(1.18,.8,1.12),p,smoothstep(.15,.8,t));c=mix(c,m*p*(1.+.55*t*t*exp(-y*7.)),g*mix(.5,.92,t)*smoothstep(.95,.25,y));}gl_FragColor=vec4(c,1.);}`;
 // what the ground throws back up: rock, sand, jungle floor, grass, leaf litter, snow, ash, mud
 const BOUNCE = [[1.05, 0.98, 0.88], [1.95, 1.58, 1.18], [0.62, 0.68, 0.42], [0.8, 0.92, 0.5], [0.76, 0.7, 0.48], [3, 3.2, 3.6], [0.42, 0.38, 0.38], [0.66, 0.66, 0.46]];
 export class Sky {
@@ -61,11 +63,11 @@ void main(){vec3 d=normalize(vD);vec3 c=skyLut(normalize(vec3(d.x,max(d.y,.022),
     this.sun.set(az * 0.92, el * (el > 0 ? 0.86 : 0.7), 0.5 - 0.15 * Math.abs(az)).normalize(); this.moon.set(-az * 0.75 + 0.15, Math.max(0.12, -el * 0.8 + 0.1), -0.62 + az * 0.1).normalize();
     const n = smooth(0.06, -0.13, this.sun.y), key = `${this.sun.x.toFixed(3)},${this.sun.y.toFixed(3)}`; U.uNight.value = n;
     const useMoon = this.sun.y < -0.045, L = useMoon ? this.moon : this.sun; this.lightDir.copy(L); U.uSunDir.value.copy(this.sun); U.uLit.value.copy(L);
-    const T = sunTint(L.y), k = useMoon ? 0.62 * smooth(-0.045, -0.13, this.sun.y) : 7.4 * smooth(-0.045, 0.02, this.sun.y), st = 1 - U.uStorm.value * 0.93; const c = T.map((v, i) => v * k * (useMoon ? [0.62, 0.8, 1.15][i] : 1));
+    const gold = useMoon ? 0 : smooth(0.4, 0.09, this.sun.y) * smooth(-0.17, -0.015, this.sun.y), T = sunTint(L.y).map((v, i) => v * lerp(1, [1.16, 0.9, 0.62][i], gold)), k = useMoon ? 0.62 * smooth(-0.045, -0.13, this.sun.y) : 7.4 * smooth(-0.045, 0.02, this.sun.y), st = 1 - U.uStorm.value * 0.93; const c = T.map((v, i) => v * k * (useMoon ? [0.62, 0.8, 1.15][i] : 1));
     light.color.setRGB(c[0], c[1], c[2]); light.intensity = st; U.uSunCol.value.set(...c); light.userData.dir = L;
     if (key !== this.key) { this.key = key; const u = this.lm.uniforms; u.uL.value.copy(this.sun); u.uM.value.copy(this.moon); u.uMoon.value = 0.85 * n; this.pass(this.lm, this.lut); this.sample(); this.moved = true; }
     const s = U.uStorm.value, mix = (q, r) => { const l = q[0] * 0.3 + q[1] * 0.5 + q[2] * 0.2; return q.map((v, i) => lerp(v, l * [0.95, 1, 1.05][i] * r, s)); }; const A = mix(this.a, 2.5 - 0.5 * U.uRain.value), fl = U.uFlash.value; if (fl > 0) { A[0] += fl * 1.5; A[1] += fl * 1.75; A[2] += fl * 2.6; } const G = mix(this.g, 2.4).map((v, i) => v * this.earth[i]); U.uSkyA.value.set(...A); U.uGndA.value.set(...G); hemi.color.setRGB(...A); hemi.groundColor.setRGB(...G); hemi.intensity = AMB;
-    const D = this.dome.material.uniforms; D.uMoonDir.value.copy(this.moon); D.uAurora.value = 0; D.uDisc.value = 1; { const T2 = depth(RG + 2.6, Math.max(-0.119, this.sun.y)).map((d) => Math.exp(-d)), kk = useMoon ? 0.62 * smooth(-0.045, -0.13, this.sun.y) : 6.5 * smooth(-0.075, 0.0, this.sun.y); U.uCloudSun.value.set(...(useMoon ? c : T2.map((v) => v * kk))); }
+    const D = this.dome.material.uniforms; D.uMoonDir.value.copy(this.moon); D.uAurora.value = 0; D.uDisc.value = 1; { const T2 = depth(RG + 2.6, Math.max(-0.119, this.sun.y)).map((d) => Math.exp(-d)), kk = useMoon ? 0.62 * smooth(-0.045, -0.13, this.sun.y) : 6.5 * smooth(-0.075, 0.0, this.sun.y); U.uCloudSun.value.set(...(useMoon ? c : T2.map((v, i) => v * kk * lerp(1, [1.3, 0.74, 0.7][i], gold)))); }
     // every day has its own sky
     if (this.day !== day_) { this.day = day_; const d = Math.round(day_), f = (n) => ((d * n) % 1 + 1) % 1; U.uSky.value.set([0.5, 0.43, 0.56, 0.38, 0.62, 0.47, 0.34][d % 7], f(0.618), f(0.381), [0.5, 0.75, 0.3, 0.6, 0.2, 0.9, 0.4][d % 7]); now = true; }
     if (this.cover !== undefined) U.uSky.value.x = this.cover;
@@ -76,7 +78,7 @@ void main(){vec3 d=normalize(vD);vec3 c=skyLut(normalize(vec3(d.x,max(d.y,.022),
   // average the sky into light from above and light bounced off the ground
   sample() {
     const y = this.sun.y, d = smooth(-0.16, 0.42, y), T = sunTint(Math.max(0.0, y)), n = U.uNight.value, warm = smooth(0.35, 0.02, y) * smooth(-0.14, 0.03, y);
-    const sky = [lerp(0.05, 0.98, d) + warm * 0.22, lerp(0.075, 1.4, d) + warm * 0.21, lerp(0.135, 2.2, d) + warm * 0.36]; const open = lerp(1, 0.74, smooth(-0.04, 0.2, y)); this.a = sky.map((v, i) => v * [1.06, 1, 0.94][i] * open + n * [0.03, 0.052, 0.1][i]);
+    const sky = [lerp(0.05, 0.98, d) + warm * 0.22, lerp(0.075, 1.4, d) + warm * 0.21, lerp(0.135, 2.2, d) + warm * 0.36]; const open = lerp(1, 0.74, smooth(-0.04, 0.2, y)); const gold = smooth(0.4, 0.09, y) * smooth(-0.17, -0.015, y); this.a = sky.map((v, i) => v * [1.06, 1, 0.94][i] * lerp(1, [1.12, 0.93, 0.98][i], gold) * open + n * [0.03, 0.052, 0.1][i]);
     const s = Math.max(0, y); this.g = [0, 1, 2].map((i) => (T[i] * 5.4 * s * 0.145 + this.a[i] * 0.2) * [1.12, 1, 0.8][i]);
   }
   environment(force) { const k = this.key + U.uStorm.value.toFixed(1); if (!force && k === this.envKey) return null; this.envKey = k; const xr = this.r.xr.enabled; this.r.xr.enabled = false; const p = this.dome.parent; this.envScene.add(this.dome); const d = this.dome.material.uniforms.uDisc; d.value = 0; const t = this.pmrem.fromScene(this.envScene, 0, 0.1, 10); d.value = 1; p?.add(this.dome); this.r.xr.enabled = xr; this.env?.dispose(); this.env = t; return t.texture; }

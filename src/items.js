@@ -138,6 +138,7 @@ export const SKILLS = [
 // has seen one after ten hours (luck.js in the workshop counts it). A shotgun or a rifle is a wreck that has to be rebuilt.
 // what is in the boxes: [item, least, most, chance]. A fifth value marks a find: likelier the further you are from home
 export const LOOT = {
+  drop: [['medkit', 1, 2, 0.8], ['beans', 2, 5, 0.95], ['jerky', 2, 4, 0.6], ['pills', 1, 2, 0.7], ['bandage', 2, 4, 0.8], ['iron', 3, 8, 0.7], ['tech', 1, 2, 0.5], ['plans', 1, 1, 0.45], ['plate', 1, 1, 0.3], ['cloth', 4, 8, 0.6], ['tonic', 1, 2, 0.4], ['cutters', 1, 1, 0.22], ['crowbar', 1, 1, 0.3], ['pack2', 1, 1, 0.08], ['pvest', 1, 1, 0.06], ['frag', 1, 1, 0.15], ['ammo9', 3, 7, 0.3], ['shell', 1, 3, 0.2], ['gunpart', 1, 1, 0.18], ['pistol', 1, 1, 0.02]],
   crate: [['scrap', 3, 8, 0.85], ['plans', 1, 1, 0.04, 1], ['tech', 1, 1, 0.03, 1], ['cloth', 1, 3, 0.55], ['wood', 20, 50, 0.4], ['beans', 1, 2, 0.45], ['bandage', 1, 1, 0.3], ['arrow', 3, 8, 0.25], ['iron', 1, 2, 0.15], ['pills', 1, 1, 0.06, 1], ['crowbar', 1, 1, 0.05, 1]],
   barrel: [['scrap', 4, 10, 0.95], ['coal', 3, 8, 0.25], ['sulfur', 2, 6, 0.2], ['ore', 1, 4, 0.4], ['seeds', 1, 3, 0.35], ['fibre', 4, 10, 0.4], ['powder', 1, 1, 0.05, 1]],
   chest: [['iron', 2, 5, 0.9], ['plans', 1, 1, 0.14, 1], ['obsidian', 1, 4, 0.4], ['cloth', 2, 5, 0.6], ['tonic', 1, 2, 0.5], ['arrow', 5, 12, 0.5], ['bolt', 2, 6, 0.3], ['hide', 2, 5, 0.4], ['scrap', 2, 6, 0.6], ['pills', 1, 1, 0.14, 1], ['dagger', 1, 1, 0.03, 1], ['shell', 1, 1, 0.02, 1], ['pistol', 1, 1, 0.0003]],
@@ -152,7 +153,7 @@ export const LOOT = {
   relic: [['relic', 1, 1, 1]], part: [],
 };
 // name, seconds to search, what opens it, days before it fills again (0: never)
-export const BOXES = { crate: ['crate', 1.4], barrel: ['drum', 1.1], chest: ['chest', 1.9], pack: ['pack', 1.2], relic: ['relic', 0, null, 0], part: ['case', 1.2, null, 0], case: ['suitcase', 1.3], carton: ['box', 0.9], tools: ['toolbox', 1.5], med: ['first aid box', 1.2], cabinet: ['cabinet', 1.7], ammo: ['ammunition crate', 2.6, 'crowbar', 8], mil: ['weapons case', 3.6, 'cutters', 0] };
+export const BOXES = { drop: ['supply crate', 3.4, null, 1], crate: ['crate', 1.4], barrel: ['drum', 1.1], chest: ['chest', 1.9], pack: ['pack', 1.2], relic: ['relic', 0, null, 0], part: ['case', 1.2, null, 0], case: ['suitcase', 1.3], carton: ['box', 0.9], tools: ['toolbox', 1.5], med: ['first aid box', 1.2], cabinet: ['cabinet', 1.7], ammo: ['ammunition crate', 2.6, 'crowbar', 8], mil: ['weapons case', 3.6, 'cutters', 0] };
 // the far places the papers name. Two of them hold the wreck of a gun, the others only hope
 export const GUN_AT = { heli1: 'luck', mast2: 'luck', hulk2: 'frameS', vents1: 'luck', station0: 'frameR', forge0: 'luck' };
 // old blades, in the first chest you open there: [what, chance]

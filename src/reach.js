@@ -44,6 +44,7 @@ export class Reach {
     if (h.side > 0) { const k = this.at('back', p, this.yaw) ? this.long() : this.at('hip', p, this.yaw) ? this.short() : null; if (k) { const id = this.next(k); vr.gripWas = true; if (id) { g.carry(id); vr.pulse(h, 0.7, 60); vr.feed(nameOf(id)); } else { g.sound.no(); vr.feed(k === this.L ? 'No bow or long gun' : 'Nothing on your belt'); } return; } }
     if (g.player.swim && h.side < 0) return;
     const b = this.near(p); if (b) return this.grab(h, b, p);
+    const s = g.world.strew?.near(p); if (s && g.loose.on) { const id = g.world.strew.take(s), n = g.loose.lay(id, 1, p.clone(), new THREE.Vector3()); if (n) { g.sound.step(id); return this.grab(h, n, p); } }
     const c = !(h.side > 0 && (g.kind === 'plan' || g.kind === 'hammer')) && !g.ride.on && !g.ride.up && this.solid(p); if (c) { h.hold = { climb: p.clone(), k: c }; this.hang = h; this.body.set(0, 0, 0); vr.gripWas = true; vr.pulse(h, 0.45, 35); g.sound.step(c); }
   }
   // what hangs on your back, and what hangs at your side

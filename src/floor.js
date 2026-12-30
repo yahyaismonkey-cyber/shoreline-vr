@@ -27,7 +27,7 @@ ${LAND}${LUSH}void main(){vec2 o=b.xy*uS.x;vec2 xz=o+floor((uCam.xz-o)/uS.x+.5)*
 //GLSL
 void main(){if(give(gl_FragCoord.xy)>vU.z)discard;vec2 q=vU.xy*vec2(textureSize(tTuft,0));vec2 a0=dFdx(q),a1=dFdy(q);float l=max(0.,.5*log2(max(dot(a0,a0),dot(a1,a1))));vec4 c=texture2D(tTuft,vU.xy,-.6);float a=c.a*(1.+l*.3);a=(a-.42)/max(fwidth(a),1e-4)+.5;if(a<.25)discard;
  vec3 V=normalize(cameraPosition-vP),n=normalize(vN);float nl=dot(n,uLit),w=saturate(nl*.7+.3);float sv=sunVis(vP)*sunMap(vP);float b=pow(saturate(dot(V,-uLit)),4.)*1.2+.26;vec3 al=c.rgb*vC*mix(.42,1.25,vU.w);vec3 o=al*.3183*(uSunCol*(1.-uStorm*.93)*sv*(w+b*vU.w*vec3(1.3,1.2,.45))+ambient(n)*skyOpen(vP+vec3(0.,.3,0.))*mix(.5,1.,vU.w));gl_FragColor=vec4(aerial(o,vP),clamp(a,0.,1.));${OUT}}` });
-      const me = new THREE.Mesh(g, m); me.frustumCulled = false; this.obj.add(me);
+      this.s0 = m.uniforms.uS; const me = new THREE.Mesh(g, m); me.frustumCulled = false; this.obj.add(me);
     }
     { // fallen leaves, each curled its own way
       const g = new THREE.InstancedBufferGeometry(), n = 15000, p = []; for (let j = 0; j < 3; j++) p.push(-1, j / 2, 0, 1, j / 2, 0); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4]); g.setAttribute('b', cloud(n, 77, 3, 0.02)); g.instanceCount = n; this.n1 = n; this.g1 = g;
@@ -41,9 +41,11 @@ ${LAND}void main(){vec2 o=b.xy*uS;vec2 xz=o+floor((uCam.xz-o)/uS+.5)*uS;float d=
         fragmentShader: /* glsl */`uniform sampler2D tLeaf;varying vec3 vP,vN,vU;
 //GLSL
 void main(){vec4 c=texture2D(tLeaf,vU.xy);float a=(c.a-.42)/max(fwidth(c.a),1e-4)+.5;if(a<.3)discard;vec3 V=normalize(cameraPosition-vP),n=normalize(vN);if(dot(n,V)<0.)n=-n;float nl=dot(n,uLit);float sv=sunVis(vP)*sunMap(vP);vec3 H=normalize(V+uLit),S=uSunCol*(1.-uStorm*.93)*sv;vec3 o=c.rgb*vU.z*.3183*(S*(saturate(nl)+.3*saturate(-nl)*vec3(1.4,1.,.4))+ambient(n)*skyOpen(vP)*.8)+S*pow(saturate(dot(n,H)),30.)*.02;gl_FragColor=vec4(aerial(o,vP),clamp(a,0.,1.));${OUT}}` });
-      const me = new THREE.Mesh(g, m); me.frustumCulled = false; this.obj.add(me); this.leaves = me;
+      const me = new THREE.Mesh(g, m); me.frustumCulled = false; this.obj.add(me); this.leaves = me; this.s1 = m.uniforms.uS;
     }
     this.part(this.f);
   }
-  part(f) { this.f = f; if (this.g0) { this.g0.instanceCount = Math.floor(this.n0 * Math.min(1, f + 0.12)); this.g1.instanceCount = Math.floor(this.n1 * f); } }
+  /** in the headset: the same thickness on the ground, over a smaller round */
+  vr(on) { this.head = on; this.s0.value.set(on ? 66 : 172, 4, on ? 12 : 15, on ? 33 : 86); this.s1.value = on ? 17 : 27; this.part(this.f); }
+  part(f) { this.f = f; const h = this.head; if (this.g0) { this.g0.instanceCount = Math.floor(this.n0 * (h ? 0.147 : 1) * Math.min(1, f + 0.12)); this.g1.instanceCount = Math.floor(this.n1 * (h ? 0.33 : 1) * f); } }
 }
