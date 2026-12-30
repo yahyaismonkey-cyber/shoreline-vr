@@ -10,6 +10,14 @@ You wash up on a tropical island with nothing in your hands. Past the bay lie 8 
 2. Go to **https://yahyaismonkey-cyber.github.io/shoreline-vr/**
 3. Press **Enter VR**.
 
+### Or download it
+
+**[Download Kindling.zip](https://github.com/yahyaismonkey-cyber/shoreline-vr/releases/latest/download/Kindling.zip)** (72 MB). The whole game is one file and needs no internet.
+
+- **On the headset:** download the zip in Browser, find it in **Files** and choose **Extract**, then open **Kindling.html** and press **Enter VR**.
+- **On a computer with a VR headset connected:** unzip it, double-click **Kindling.html** in Chrome or Edge and press **Enter VR**.
+- **On a computer without a headset:** the same double-click lets you look around the country.
+
 ### With friends
 
 Press **Play together** before you enter VR and all type the same code. Up to 16 people share one world. You hear each other the way you would on an island: loud up close, faint far away.
