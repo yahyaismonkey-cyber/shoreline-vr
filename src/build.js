@@ -25,6 +25,28 @@ export const cyl = (a, b, h, n = 14, hs = 1, open = false) => new THREE.Cylinder
 export const ico = (r, d = 2) => new THREE.IcosahedronGeometry(r, d);
 export const ball = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
 export function pipe(pts, r, seg = 24, rad = 8) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p))), seg, r, rad); }
+// round and thin scans fall to pieces when they are thinned out: these keep their finest shape on every machine
+const WHOLE = new Set(['cask', 'lamp', 'storm', 'bucket', 'tyre', 'rim', 'lifebuoy', 'can', 'searchlight', 'propane']);
+const MADE = {
+  /** a coiled basket: grass rope wound round and round, open at the top */
+  basket(b, o) {
+    const fine = level() < 1, n = 8, H = 0.15, R = (t) => 0.115 + 0.062 * Math.sin(Math.min(1, t * 1.15) * HP) - 0.012 * t * t, P = [V(0.0001, 0.012)], step = fine ? 4 : 2, segs = fine ? 36 : 24, at = (t, d, y) => P.push(V(Math.max(0.0001, R(t) + d), Math.max(0, y)));
+    for (let k = 0; k < n; k++) for (let j = 0; j <= step; j++) { const a = (j / step - 0.5) * Math.PI * 0.94, t = (k + 0.5) / n; at(t, Math.cos(a) * 0.0105, t * H + Math.sin(a) * H / n / 2); }
+    at(1, -0.004, H + 0.006); for (let k = n - 0.5; k > 0; k -= fine ? 0.5 : 1) at(k / n, -0.012, k / n * H); P.push(V(0.0001, 0.01)); P[0].y = 0; P[1].y = 0;
+    const g = new THREE.LatheGeometry(P.map((q) => new THREE.Vector2(q.x, q.y)), segs), T = { p: o.p, r: o.r, s: o.s, order: o.order };
+    return b.add(g, 'rope', o.c || '#b48a4e', { ...T, k: 0.05, tone: 0.1, fn: (x, y, z) => { const s = Math.min(n - 0.01, y / (T.s && !Array.isArray(T.s) ? T.s : 1) / H * n), row = Math.floor(s), w = Math.abs((s % 1) - 0.5) * 2, r = Math.hypot(x, z), over = (Math.round(Math.atan2(z, x) / 6.28318 * segs) + row) & 1; return new THREE.Color(row === 5 ? '#7d5a38' : '#cdbb8e').multiplyScalar((over ? 1.12 : 0.5) * (1 - w * w * 0.5) * (r < 0.1 ? 0.6 : 1)); } });
+  },
+  /** a wall of filled sacks, laid across it, each row half a sack on from the one below */
+  sandbags(b, o) {
+    const fine = level() < 1, w = 0.4, h = 0.196, L = 0.66, T = { p: o.p, r: o.r, s: o.s, order: o.order }, f = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+    for (let row = 0; row < 5; row++) { const n = row % 2 ? 5 : 6; for (let i = 0; i < n; i++) {
+      const g = new THREE.SphereGeometry(1, fine ? 14 : 9, fine ? 9 : 6), P = g.attributes.position, x0 = (i - (n - 1) / 2) * 0.382 + (b.r() - 0.5) * 0.03, y0 = row * 0.182 + 0.094, z0 = (b.r() - 0.5) * 0.06, tw = (b.r() - 0.5) * 0.12, tip = (b.r() - 0.5) * 0.07, fat = 0.94 + b.r() * 0.12, lx = Math.cos(tw), lz = Math.sin(tw);
+      g.rotateX(HP); for (let k = 0; k < P.count; k++) { let x = f(P.getX(k), 0.62), y = f(P.getY(k), 0.7), z = f(P.getZ(k), 0.6); const end = Math.abs(z) ** 5; x *= w / 2 * (1 - end * 0.16) * 1.03; y *= h / 2 * fat * (1 - end * 0.34); if (y < 0) y *= 0.94; y -= (1 - (x / w * 2) ** 2) * end * 0.012; z *= L / 2; P.setXYZ(k, x0 + x * lx + z * lz, y0 + y + x * tip, z0 - x * lz + z * lx); }
+      b.add(g, 'cloth', ['#b39a6c', '#a88f62', '#bba47a', '#9d8660'][Math.floor(b.r() * 4)], { ...T, k: 0.34, jit: 0.011, freq: 7, tone: 0.16 });
+    } }
+    return b;
+  },
+};
 export class Build {
   constructor(seed = 1) { this.p = []; this.n = []; this.c = []; this.m = []; this.u = []; this.r = rng(seed); }
   // o: p place, r turn, s stretch, k tile size, jit roughness of shape, grow emissive, tone colour spread, fn(x,y,z)->colour, one: a single board
@@ -49,7 +71,7 @@ export class Build {
   /** a scanned object: o.p place, o.r turn, o.s size, o.c tint, o.lod detail. o.as: dress it in one of the surfaces above, for models that came without pictures.
       Then o.round lays the grain along Y, o.k is the tile size, or [across, along] in tiles for the model's own layout */
   real(key, o = {}) {
-    const q = parts(key, level(o.lod ?? (this.fine ? 0 : undefined))), s = Array.isArray(o.s) ? V(...o.s) : V(1, 1, 1).multiplyScalar(o.s || 1), M = new THREE.Matrix4().compose(V(...(o.p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.r || [0, 0, 0]), o.order || 'XYZ')), s), NM = new THREE.Matrix3().getNormalMatrix(M), v = V(), c = new THREE.Color(o.c || '#fff'), a = q.i.length, flip = M.determinant() < 0, K = o.as && KIND[o.as], tile = o.k || K?.[1] || 1, off = K ? this.r() : 0;
+    if (MADE[key] && !o.scan) return MADE[key](this, o); const q = parts(key, WHOLE.has(key) && !(o.lod > 1) ? 0 : level(o.lod ?? (this.fine ? 0 : undefined))), s = Array.isArray(o.s) ? V(...o.s) : V(1, 1, 1).multiplyScalar(o.s || 1), M = new THREE.Matrix4().compose(V(...(o.p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.r || [0, 0, 0]), o.order || 'XYZ')), s), NM = new THREE.Matrix3().getNormalMatrix(M), v = V(), c = new THREE.Color(o.c || '#fff'), a = q.i.length, flip = M.determinant() < 0, K = o.as && KIND[o.as], tile = o.k || K?.[1] || 1, off = K ? this.r() : 0;
     for (let t = 0; t < a; t += 3) { let u0 = 0; for (let e = 0; e < 3; e++) { const j = q.i[t + (flip && e ? 3 - e : e)]; v.fromArray(q.p, j * 3); let U = q.u[j * 2], W = q.u[j * 2 + 1]; if (K) { if (o.round) { U = Math.atan2(v.z, v.x) / 6.28318; if (e && U - u0 > 0.5) U--; else if (e && U - u0 < -0.5) U++; else if (!e) u0 = U; W = v.y * s.y / tile + off; } else if (Array.isArray(tile)) { U *= tile[0]; W *= tile[1]; } else { U = v.z * s.z / tile + off; W = v.y * s.y / tile + off; } }
       v.applyMatrix4(M); this.p.push(v.x, v.y, v.z); v.fromArray(q.n, j * 3).applyMatrix3(NM).normalize(); this.n.push(v.x, v.y, v.z); this.c.push(c.r, c.g, c.b); this.u.push(U, W); if (K) this.m.push(K[0], o.rough ?? K[2], o.metal ?? K[3], o.glow || 0); else this.m.push(LAYER + q.y[j], o.rough || 1, o.metal ?? 1, o.glow || 0); } } return this;
   }
