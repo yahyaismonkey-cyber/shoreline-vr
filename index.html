@@ -2,7 +2,7 @@
 <html lang="en" data-mode="load">
 <head>
 <meta charset="utf-8">
-<title>Kindling: the wild country</title>
+<title>Shoreline: the wild country</title>
 <meta name="description" content="A survival game for the Meta Quest that runs in the browser. Wash up on a tropical island and make it through 8 km of jungle, desert, snow, wetlands and a volcano with your own two hands: gather, craft, build, hunt, ride, sail and fly, alone or with friends who hear you when they stand close.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" href="./fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -12,9 +12,9 @@
 </head>
 <body>
 <canvas id="view" tabindex="-1" aria-label="3D view of the world"></canvas>
-<div id="load" role="status"><div id="art"><i></i><i></i><i></i></div><div class="mark"><b>Kindling</b><p id="loadText">Loading the island</p><div id="barBox"><div id="bar"></div></div><p id="tip">Dry off by a fire before the sun goes down. Wet clothes are what kill you at night.</p></div></div>
+<div id="load" role="status"><div id="art"><i></i><i></i><i></i></div><div class="mark"><b>Shoreline</b><p id="loadText">Loading the island</p><div id="barBox"><div id="bar"></div></div><p id="tip">Dry off by a fire before the sun goes down. Wet clothes are what kill you at night.</p></div></div>
 <main id="title">
-  <h1>Kindling</h1>
+  <h1>Shoreline</h1>
   <div id="menu"><button id="vr" type="button" hidden>Enter VR</button><button id="with" type="button" aria-expanded="false" aria-controls="crew" hidden>Play together</button><button id="fresh" type="button" hidden>New game</button><div id="hards" role="group" aria-label="How hard"></div></div>
   <form id="crew" hidden autocomplete="off"><div class="f"><label for="crewName">Your name</label><input id="crewName" type="text" maxlength="16" placeholder="Anything you like"></div><div class="f"><label for="crewCode">Secret word</label><input id="crewCode" type="text" maxlength="20" placeholder="Empty: anybody can join" aria-describedby="crewHelp"></div><p id="crewHelp">Friends who type the same word land in the same game as you.</p><div class="f"><span id="lookL">You look like</span><div class="seg" id="crewLook" role="group" aria-labelledby="lookL"><button type="button" data-girl="0">A man</button><button type="button" data-girl="1">A woman</button></div></div><div class="f"><span id="pvpT">Players can hurt each other</span><button type="button" id="crewPvp" class="sw" aria-labelledby="pvpT">Off</button></div><div class="go"><button class="big" id="crewGo" type="submit" disabled>Join</button><button type="button" class="ask" id="crewNo">Not now</button></div><p id="crewWho" role="status"></p><p>Give your friends this page’s address and the secret word. You hear each other when you stand close, like in real life.</p></form>
   <p id="hardP"></p>
@@ -54,6 +54,6 @@
   <div id="chart" hidden><canvas id="sheet" aria-label="Map of the country"></canvas><aside id="side"></aside></div>
 </section>
 <div id="veil"></div>
-<script type="module" src="./src/main.js" onerror="document.getElementById('loadText').textContent=location.protocol==='file:'?'These are the parts of the game. To play from a download, open Kindling.zip next to this file.':'The game did not load. Check the internet and open the page again.'"></script>
+<script type="module" src="./src/main.js" onerror="document.getElementById('loadText').textContent=location.protocol==='file:'?'These are the parts of the game. To play from a download, open Shoreline.zip next to this file.':'The game did not load. Check the internet and open the page again.'"></script>
 </body>
 </html>
