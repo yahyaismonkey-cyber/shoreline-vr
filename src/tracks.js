@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { raw } from './core.js';
 import { clamp } from './util.js';
-const N = 420, LIFE = 260, IDX = [0, 2, 1, 1, 2, 3];
+const N = 420, LIFE = 260, IDX = [0, 1, 2, 1, 3, 2];
 //  how well each kind of ground takes a print: rock, sand, jungle, grass, litter, snow, ash, mud
 const SOFT = [0, 0.95, 0.42, 0.2, 0.3, 1.1, 0.85, 1.05];
 const PAW = 1, HOOF = 2, BIRD = 3, SHOE = 4;
@@ -17,15 +17,15 @@ export class Tracks {
       vertexShader: `attribute vec4 a;attribute vec3 b;uniform float uT;varying vec4 q;varying vec3 k,vP;void main(){q=a;vP=position;vec4 v=viewMatrix*vec4(position,1.);float age=uT-b.x;k=vec3(b.y*(1.-smoothstep(${(LIFE * 0.45).toFixed(1)},${LIFE}.,age))*(1.-smoothstep(11.,17.,length(v.xyz))),cos(b.z),sin(b.z));gl_Position=k.x>.004?projectionMatrix*v:vec4(2.,2.,2.,1.);}`,
       fragmentShader: `varying vec4 q;varying vec3 k,vP;
 //GLSL
-float el(vec2 p,vec2 c,vec2 r){p=(p-c)/r;return smoothstep(1.12,.72,length(p));}
-float bar(vec2 p,vec2 a,vec2 b,float r){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return smoothstep(r*1.4,r*.5,length(p-a-d*t));}
-float hollow(vec2 p){float id=q.z;if(id<.5){float s=max(el(p,vec2(-.02,.34),vec2(.34,.52)),max(el(p,vec2(.0,-.62),vec2(.27,.3)),el(p,vec2(.03,-.2),vec2(.2,.4))*.72));float tr=.5+.5*sin(p.y*26.);return s*(.74+.26*tr*smoothstep(.36,.2,abs(p.x)));}
+float el(vec2 p,vec2 c,vec2 r){p=(p-c)/r;return smoothstep(1.3,.42,length(p));}
+float bar(vec2 p,vec2 a,vec2 b,float r){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return smoothstep(r*1.9,r*.3,length(p-a-d*t));}
+float hollow(vec2 p){float id=q.z;if(id<.5){float s=max(el(p,vec2(-.02,.34),vec2(.34,.52)),max(el(p,vec2(.0,-.62),vec2(.27,.3)),el(p,vec2(.03,-.2),vec2(.2,.4))*.72));float tr=.5+.5*sin(p.y*21.);return s*(.93+.07*tr*smoothstep(.3,.12,abs(p.x)));}
  if(id<1.5){float s=el(p,vec2(0.,-.26),vec2(.5,.42));for(int i=0;i<4;i++){float x=(float(i)-1.5)*.36;s=max(s,el(p,vec2(x,.52-abs(x)*.42),vec2(.17,.25)));}return s;}
  if(id<2.5)return max(el(p,vec2(-.27,.05),vec2(.22,.72)),el(p,vec2(.27,.05),vec2(.22,.72)));
  if(id<3.5)return max(max(bar(p,vec2(0.,-.75),vec2(0.,.85),.09),bar(p,vec2(0.,-.3),vec2(-.6,.5),.08)),bar(p,vec2(0.,-.3),vec2(.6,.5),.08));
- float r=length(p*vec2(1.12,1.));return smoothstep(.98,.8,r)*mix(1.,.45,smoothstep(.62,.42,length((p-vec2(0.,-.12))*vec2(1.2,1.))))*mix(1.,.3,smoothstep(.3,.1,abs(p.x))*smoothstep(-.35,-.8,p.y));}
-void main(){vec2 p=q.xy;float h=hollow(p),e=.05;vec2 g=vec2(hollow(p+vec2(e,0.))-h,hollow(p+vec2(0.,e))-h)/e;float rim=smoothstep(1.,.5,length(p*vec2(.92,.8)))*(1.-h);float sw=fract(q.w);g.x*=q.w>1.5?-1.:1.;vec2 w=g.x*vec2(k.y,-k.z)-g.y*vec2(k.z,k.y);
- float sun=sunVis(vP)*sunMap(vP);vec2 L=uLit.xz/max(uLit.y,.28);float lit=dot(w,L)*.17*sun*(1.-uStorm)+dot(w,normalize(uLit.xz+1e-4))*.03;float s=1.+clamp(lit,-.62,.55)-h*(.17+.1*sw)+rim*.07;gl_FragColor=vec4(vec3(.5*mix(1.,max(s,.12),saturate(k.x))),1.);}` }));
+ float r=length(p*vec2(1.12,1.));return smoothstep(1.02,.7,r)*mix(1.,.45,smoothstep(.72,.36,length((p-vec2(0.,-.12))*vec2(1.2,1.))))*mix(1.,.3,smoothstep(.3,.1,abs(p.x))*smoothstep(-.35,-.8,p.y));}
+void main(){vec2 p=q.xy;float h=hollow(p),e=.07;vec2 g=vec2(hollow(p+vec2(e,0.))-h,hollow(p+vec2(0.,e))-h)/e;float rim=smoothstep(1.,.5,length(p*vec2(.92,.8)))*(1.-h);float sw=fract(q.w);g.x*=q.w>1.5?-1.:1.;vec2 w=g.x*vec2(k.y,-k.z)-g.y*vec2(k.z,k.y);
+ float sun=sunVis(vP)*sunMap(vP);vec2 L=uLit.xz/max(uLit.y,.28);float wob=.82+.36*fract(sin(dot(floor(vP.xz*90.),vec2(12.9898,78.233)))*43758.5453);float shoe=step(q.z,.5);float lit=(dot(w,L)*mix(.085,.13,shoe)*sun*(1.-uStorm)+dot(w,normalize(uLit.xz+1e-4))*.022)*wob;float s=1.+lit/(1.+abs(lit)*1.8)-h*(mix(.15,.21,shoe)+.1*sw)*wob+rim*.035;gl_FragColor=vec4(vec3(.5*mix(1.,max(s,.12),saturate(k.x))),1.);}` }));
     this.m.frustumCulled = false; this.m.renderOrder = -3; scene.add(this.m);
   }
   /** one print. id: kind of foot, l: half its length */

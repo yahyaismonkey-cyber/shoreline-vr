@@ -59,7 +59,7 @@ void main(){vec2 p=vP.xz*.021;float t=uTime*.006;vec2 w=texture2D(tNoise,p*.35+t
   height(x, z) { return this.land.height(x, z); }
   ground(x, z, y = 1e9) { let h = this.height(x, z); for (const L of [this.surfaces, this.built.surfaces]) for (const s of L) { const dx = x - s.x, dz = z - s.z, u = dx * s.c - dz * s.s, v = dx * s.s + dz * s.c; if (Math.abs(u) > s.hw || Math.abs(v) > s.hd) continue; if (s.r1) { const q = Math.hypot(dx, dz); if (q < s.r0 || q > s.r1) continue; } const k = v / s.hd, sy = lerp(s.y0, s.y1, (k + 1) / 2); if (sy <= y + 0.75 && sy > h) h = sy; } return h; }
   addSurface(x, z, ry, hw, hd, y0, y1 = y0) { this.surfaces.push({ x, z, s: Math.sin(ry), c: Math.cos(ry), hw, hd, y0, y1 }); }
-  addWall(x, z, x2, z2, r, y0 = -1e9, y1 = 1e9) { this.colliders.push({ x, z, x2, z2, r, y0, y1 }); }
+  addWall(x, z, x2, z2, r, y0 = -1e9, y1 = 1e9, soft = false) { this.colliders.push({ x, z, x2, z2, r, y0, y1, soft }); }
   // surface of the water here, or a very low number on dry land
   level(x, z) { const h = this.land.height(x, z), f = this.water.fresh_(x, z); if (h < 0) return Math.max(0, f ?? 0); return f !== null && f > h ? f : -1e9; }
   depth(x, z) { return Math.max(0, this.level(x, z) - this.land.height(x, z)); }
