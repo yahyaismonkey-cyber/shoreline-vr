@@ -44,7 +44,17 @@ export class World {
     { this.lavaY = 202.7; this.lavaR = 82; const g = new THREE.CircleGeometry(96, 64).rotateX(-Math.PI / 2), m = raw({ vertexShader: 'varying vec3 vP;void main(){vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}', fragmentShader: `varying vec3 vP;
 //GLSL
 float ridge(vec2 p){return 1.-abs(texture2D(tNoise,p).r*2.-1.);}
-void main(){vec2 p=vP.xz*.021;float t=uTime*.006;vec2 w=texture2D(tNoise,p*.35+t).rg-.5;p+=w*.5;float a=ridge(p*.55+vec2(t,-t*.6)),b=ridge(p*1.7+w-vec2(t*1.3,t));float k=pow(a,7.)*.9+pow(b,11.)*.55;float edge=smoothstep(66.,84.,length(vP.xz-vec2(2450.,-4950.)));k+=edge*.55*b;float n=texture2D(tNoise,vP.xz*.21).g;float pulse=.8+.2*sin(uTime*.7+w.x*14.);vec3 hot=mix(vec3(1.6,.13,.01),vec3(5.,1.6,.22),smoothstep(.25,1.1,k))*pulse;vec3 skin=vec3(.05,.036,.034)*(.45+n)*(uSunCol*max(uLit.y,0.)*.3+uSkyA*.6)+vec3(.34,.03,.0)*smoothstep(.1,.5,k+n*.2);vec3 c=mix(skin,hot,smoothstep(.16,.46,k));gl_FragColor=vec4(aerial(c,vP),1.);${OUT}}` }); this.lava = new THREE.Mesh(g, m); this.lava.position.set(2450, this.lavaY, -4950); scene.add(this.lava); this.lights.push({ x: 2450, y: this.lavaY + 9, z: -4950, color: '#ff5a1c', power: 900, dist: 130 }); }
+// plates of crust: x: how far to the nearest crack, y: which plate
+vec2 plate(vec2 p){vec2 i=floor(p),f=p-i;float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),h=hash22(i+g);vec2 r=g+.5+.46*sin(uTime*.05+h*6.2831853)-f;float d=dot(r,r);if(d<a){b=a;a=d;id=h.x;}else b=min(b,d);}return vec2(sqrt(b)-sqrt(a),id);}
+void main(){vec2 q=vP.xz-vec2(2450.,-4950.);float t=uTime,d=length(q);vec2 w=texture2D(tNoise,q*.0085+t*.0007).rg-.5,w2=texture2D(tNoise,q*.052-t*.0011).rg-.5;vec2 p=q+vec2(t*.11,-t*.06)+w*22.+w2*1.9;
+ float n=texture2D(tNoise,p*.21).g,fine=texture2D(tNoise,p*.83).r;vec2 A=plate(p*.105),B=plate(p*.34+7.);float rim=smoothstep(64.,82.,d),wide=texture2D(tNoise,q*.0113+.4).g;
+ // open pools where the crust has just gone under, wide seams between the big plates, hair cracks across them
+ float open_=smoothstep(.74,.86,wide+w2.x*.3+rim*.13),wd=max(.02,mix(.02,.13,smoothstep(.42,.8,wide))+(n-.5)*.07+rim*.05);float k=smoothstep(wd,wd*.25,A.x)*.95;k=max(k,smoothstep(.05,.008,B.x+(fine-.5)*.03)*smoothstep(.5,.85,A.y+n*.3)*.5*smoothstep(80.,28.,length(vP-cameraPosition)));float sw=pow(ridge(p*.045+w2*.35),5.);k=max(k,open_*(.42+.62*sw));k*=.86+.14*sin(t*.7+A.y*17.);
+ vec3 hot=mix(vec3(.85,.045,.004),vec3(2.9,.46,.03),smoothstep(.12,.55,k));hot=mix(hot,vec3(4.6,1.35,.17),smoothstep(.62,1.05,k));
+ // the skin: folded like cloth, grey where it caught the light, red near a seam
+ vec2 e=vec2(.35,0.);float h0=n*.7+fine*.3;vec2 sl=vec2(texture2D(tNoise,(p+e)*.21).g*.7+texture2D(tNoise,(p+e)*.83).r*.3-h0,texture2D(tNoise,(p+e.yx)*.21).g*.7+texture2D(tNoise,(p+e.yx)*.83).r*.3-h0);vec3 N=normalize(vec3(-sl.x*2.6,1.,-sl.y*2.6)),V=normalize(cameraPosition-vP);
+ vec3 al=vec3(.036,.031,.032)*(.45+1.1*h0+.5*A.y);vec3 skin=al*(uSunCol*max(dot(N,uLit),0.)*.6+uSkyA*.7)+uSkyA*.05*pow(1.-saturate(dot(N,V)),4.);skin+=vec3(.55,.07,.006)*(exp(-A.x*13.)*.42+open_*.35+.012+.2*rim)*(.35+h0)*saturate(.7+dot(N,normalize(vec3(w2.x,.4,w2.y))));
+ vec3 c=mix(skin,hot,smoothstep(.1,.34,k));gl_FragColor=vec4(aerial(c,vP),1.);${OUT}}` }); this.lava = new THREE.Mesh(g, m); this.lava.position.set(2450, this.lavaY, -4950); scene.add(this.lava); this.lights.push({ x: 2450, y: this.lavaY + 9, z: -4950, color: '#ff5a1c', power: 900, dist: 130 }); }
     this.sites = new Sites(this); this.goTo(0, 34);
     this.strew = new Strew(this); this.bears.build();
   }

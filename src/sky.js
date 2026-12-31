@@ -32,10 +32,12 @@ export class Sky {
     this.fsq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null); this.fsq.frustumCulled = false; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.lm = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uL: { value: V() }, uM: { value: V() }, uMoon: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: LUT });
         this.dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 4), raw({
-      side: THREE.BackSide, depthWrite: false, uniforms: { uMoonDir: { value: V() }, uAurora: { value: 0 }, uDisc: { value: 1 }, uDay: { value: 0 } },
+      side: THREE.BackSide, depthWrite: false, uniforms: { uMoonDir: { value: V() }, uAurora: { value: 0 }, uDisc: { value: 1 }, uDay: { value: 0 }, tC: { value: null } },
       vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: /* glsl */`varying vec3 vD;uniform vec3 uMoonDir;uniform float uAurora,uDisc,uDay;
+      fragmentShader: /* glsl */`varying vec3 vD;uniform vec3 uMoonDir;uniform float uAurora,uDisc,uDay;uniform highp sampler3D tC;
 //GLSL
+// the billows of a cloud, finer than its picture can hold, even in every direction across the sky
+/*B1*/float billow(vec3 p,float f){vec3 a=vec3(p.x*.8-p.z*.6,p.y,p.x*.6+p.z*.8),b=vec3(p.x*.48+p.y*.36-p.z*.8,p.y*.8-p.x*.6,p.x*.64+p.y*.48+p.z*.6);return mix(texture(tC,p/.74).g*.5+texture(tC,a/.29+.37).g*.33+texture(tC,b/.117+.71).g*.17,texture(tC,a/.16+.37).g*.6+texture(tC,b/.083+.71).g*.4,f);}/*E1*/
 float cl(vec2 p,float t){float a=texture2D(tNoise,p*.13+t*.0009).r;float b=texture2D(tNoise,p*.41+vec2(-t*.0016,t*.0005)).g;float c=texture2D(tNoise,p*1.37+t*.003).r;return a*.6+b*.27+c*.16;}
 void main(){vec3 d=normalize(vD);vec3 c=skyLut(normalize(vec3(d.x,max(d.y,.022),d.z)));float y=max(d.y,0.);
  // stars, turning slowly
@@ -47,7 +49,9 @@ void main(){vec3 d=normalize(vD);vec3 c=skyLut(normalize(vec3(d.x,max(d.y,.022),
  c=stormTint(c,d.y);
 // high thin ice cloud, drawn out by the wind, then the big ones below it
  if(d.y>.004){vec2 q=d.xz/(d.y+.1);vec2 w=texture2D(tNoise,q*.031+uSky.yz).rg-.5;vec2 a=vec2(.82*q.x+.57*q.y,.82*q.y-.57*q.x)*vec2(.036,.1)+w*.2+uTime*vec2(.00022,.0001)+uSky.zy;float pa=smoothstep(.5-uSky.w*.22,.92,texture2D(tNoise,a).g*.7+texture2D(tNoise,a*2.3+.4).r*.3);vec2 b=vec2(.82*q.x+.57*q.y,.82*q.y-.57*q.x)*vec2(.036,.1)+w*.03+uTime*vec2(.00022,.0001);float fi=texture2D(tNoise,b*vec2(2.6,7.)).r*.6+texture2D(tNoise,b*vec2(6.3,17.)+w*.08).g*.27+texture2D(tNoise,b*vec2(13.,39.)+w*.12).r*.13;float ci=pa*smoothstep(.28,1.,fi)*smoothstep(.22,.74,texture2D(tNoise,b*vec2(7.,2.6)+.3).g)*smoothstep(.02,.34,d.y)*(1.-uStorm);float cs=saturate(dot(d,uLit));c=c*(1.-.35*ci)+(uCloudSun*(.13+.18*pow(cs,10.)+.5*pow(cs,220.))+uSkyA*.16)*ci*.8;
-  vec4 k=clouds(d);{float n=texture2D(tNoise,q*1.1+uTime*.0005).g*.42+texture2D(tNoise,q*2.7+uTime*.0007).r*.32+texture2D(tNoise,q*6.7-uTime*.0012).g*.26;float e=k.a*(1.-k.a)*4.;float a2=saturate(k.a+(n-.52)*1.05*e);a2=mix(a2,smoothstep(.06,.94,a2),.7);k.rgb*=(a2+.02)/(k.a+.02)*(1.+(n-.5)*.42);k.a=a2;}c=overClouds(c,d,k);
+  vec4 k=clouds(d);/*B2*/if(k.a>.003){vec3 P=d+vec3(uTime*.0011,0.,uTime*.0005),lt=uLit-d*dot(uLit,d);float f=smoothstep(.34,.08,d.y);${low ? 'float n1=texture(tC,P/.62).g,n=n1*.6+texture(tC,vec3(P.x*.8-P.z*.6,P.y,P.x*.6+P.z*.8)/.21+.37).g*.4,n2=n+texture(tC,(P+lt*.022)/.62).g*.8-n1*.8;' : 'float n=billow(P,f),n2=billow(P+lt*mix(.024,.013,f),f);'}
+   float e=k.a*(1.-k.a)*4.,a2=saturate(k.a+(n-.47)*1.7*e);a2=mix(a2,smoothstep(.12,.8,a2),.75);float rel=clamp((n-n2)*3.4,-.6,.6),cr=(n-.5)*1.25;
+   k.rgb*=(a2+.02)/(k.a+.02)*vec3(max(.25,1.+rel+cr),max(.4,1.+rel*.5+cr*.7),1.+cr*.5);k.a=a2;}/*E2*/c=overClouds(c,d,k);
   if(uStorm>.01){vec2 p=d.xz/(d.y+.16);float r=cl(p*.62,uTime*1.6)*.62+cl(p*1.9+3.,uTime*2.6)*.38;vec3 st=vec3(dot(uSkyA*.36+skyLut(vec3(0.,1.,0.))*.3,vec3(.33)))*uStormC*mix(.86+.26*smoothstep(.3,.7,r),.5+.72*smoothstep(.26,.74,r),uRain);c=mix(c,mix(st,vec3(dot(uSkyA,vec3(.33)))*uStormC*.62,smoothstep(.16,.0,d.y)),uStorm);}}
  if(uBow>.01&&d.y>-.02){float ra=degrees(acos(clamp(dot(d,-uSunDir),-1.,1.)));float w1=(ra-40.4)/2.1,w2=(54.-ra)/3.4;vec3 r1=saturate(vec3(1.5)-abs(w1*4.-vec3(3.4,2.1,.9)))*smoothstep(-.05,.2,w1)*smoothstep(1.1,.85,w1),r2=saturate(vec3(1.5)-abs(w2*4.-vec3(3.4,2.1,.9)))*smoothstep(0.,.2,w2)*smoothstep(1.,.8,w2);c+=(r1*.16+r2*.035+vec3(.02)*smoothstep(41.,34.,ra))*dot(uSkyA,vec3(.33))*uBow*smoothstep(-.02,.05,d.y)*(.75+.25*texture2D(tNoise,d.xz*.3).r);}
  if(d.y<=.004)c=mix(c,vec3(dot(uSkyA,vec3(.33)))*uStormC*.62,uStorm);
