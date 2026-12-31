@@ -12,7 +12,7 @@ You wash up on a tropical island with nothing in your hands. Past the bay lie 8 
 
 ### Or download it
 
-**[Download Shoreline.zip](https://github.com/yahyaismonkey-cyber/shoreline-vr/raw/main/Shoreline.zip)** (76 MB). The whole game is one file and needs no internet.
+**[Download Shoreline.zip](https://github.com/yahyaismonkey-cyber/shoreline-vr/raw/main/Shoreline.zip)** (83 MB). The whole game is one file and needs no internet.
 
 - **On the headset:** download the zip in Browser, find it in **Files** and choose **Extract**, then open **Shoreline.html** and press **Enter VR**.
 - **On a computer with a VR headset connected:** unzip it, double-click **Shoreline.html** in Chrome or Edge and press **Enter VR**.

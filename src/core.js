@@ -92,6 +92,17 @@ void RE_Leaf(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const i
 #define RE_Direct RE_Leaf
 `;
 const LEAFY = (s) => { const i = s.indexOf('directLight.color *= sunVis(vWPos);'), a = s.slice(0, i), b = s.slice(i).replace('directLight.color *= sunVis(vWPos);', 'float thru = sunVis(vWPos);').replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow(', 'thru *= ( directLight.visible && receiveShadow ) ? getShadow(').replace('RE_Direct( directLight,', `directLight.color *= leafSun(vWPos, thru);\n\t\tRE_Direct( directLight,`); return a + b; };
+// people: light soaks into skin and comes out red past the edge of the shade, hair glows from behind, folds stay dark
+const FLESH = /* glsl */`
+float gSkin=0.,gHair=0.,gAo=1.;
+void RE_Flesh(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 gc,const in PhysicalMaterial m,inout ReflectedLight r){
+  float nl=dot(gn,dl.direction);IncidentLight d=dl;d.color*=mix(1.,saturate(abs(nl)+2.*gAo*gAo-.62),.8);vec3 sp=r.directSpecular;RE_Direct_Physical(d,gp,gn,gv,gc,m,r);r.directSpecular=mix(r.directSpecular,sp+(r.directSpecular-sp)*(m.diffuseColor*9.+.06),gHair);
+  vec3 k=vec3(.3,.15,.09),w=saturate((nl+k)/(1.+k));r.directDiffuse+=gSkin*d.color*BRDF_Lambert(m.diffuseColor)*max(vec3(0.),w*w*vec3(1.06,1.,.98)-saturate(nl));
+  float bk=pow(saturate(dot(gv,-dl.direction)*.6+.4),5.)*pow(1.-saturate(dot(gn,gv)),2.);r.directDiffuse+=d.color*m.diffuseColor*bk*(gHair*.9+(1.-gSkin)*.16);
+}
+#undef RE_Direct
+#define RE_Direct RE_Flesh
+`;
 /** Hook a standard three.js material into the island's light and air. */
 export function wire(m, o = {}) {
   m.fog = false; let lights = o.amb ? LIGHTS.replace('irradiance *= skyOpen(vWPos);', `irradiance *= skyOpen(vWPos);\n${o.amb}`) : LIGHTS; if (o.leaf) lights = LEAFY(lights); if (o.lamp) lights = lights.replace(/(getPointLightInfo\([^;]*;)/, `$1 directLight.color /= 1. + max(directLight.color.r, directLight.color.g) * ${o.lamp};`); m.onBeforeCompile = (s) => {
@@ -100,7 +111,7 @@ export function wire(m, o = {}) {
     if (o.vNormal) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vNormal}`);
     if (o.vert) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vert}`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${GLSL}${o.pars || ''}`).replace('#include <opaque_fragment>', `${o.end || ''}\n#include <opaque_fragment>\n${o.noAir ? '' : 'gl_FragColor.rgb=aerial(gl_FragColor.rgb,vWPos);'}`).replace('void main() {', 'void main() {\nEDGE(vWPos)');
-    f = f.replace('#include <lights_fragment_begin>', lights).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance *= skyOpen(vWPos);\n#endif'); if (o.leaf) f = f.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${LEAF}`);
+    f = f.replace('#include <lights_fragment_begin>', lights).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance *= skyOpen(vWPos);\n#endif'); if (o.flesh) f = f.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${FLESH}`).replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular*=gAo*gAo*mix(1.,.3,gHair);'); if (o.leaf) f = f.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${LEAF}`);
     f = f.replace('#include <map_fragment>', o.map || (m.map ? 'vec4 sampledDiffuseColor=texture2D(map,vMapUv,uMip);diffuseColor*=sampledDiffuseColor;' : '')); if (o.color) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${o.color}`); if (o.normal) f = f.replace('#include <normal_fragment_maps>', o.normal); if (o.normal0) f = f.replace('#include <normal_fragment_begin>', o.normal0); if (o.rough) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough}`); if (o.metal) f = f.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${o.metal}`);
     if (o.top) f = f.replace('void main() {', `void main() {\n${o.top}`);
     s.fragmentShader = f;
