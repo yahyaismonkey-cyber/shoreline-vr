@@ -24,7 +24,7 @@ import { Phys } from './phys.js';
 import { Strew } from './strew.js';
 import { clamp, lerp, damp, smooth } from './util.js';
 export const QUALITY = {
-  high: { ground: 1024, props: 1024, leaf: 512, real: 0, realTex: 512, tile: 256, trees: [20, 74], grass: 230000, grassR: 27, shadow: 54, smap: 4096, lod: 2.2, near: 46, cover: 1, flakes: 2600, aniso: 8, ratio: 1.75 },
+  high: { ground: 1024, props: 1024, leaf: 512, real: 0, realTex: 512, tile: 320, trees: [46, 113], grass: 230000, grassR: 27, shadow: 54, smap: 4096, lod: 2.2, near: 46, cover: 1, flakes: 2600, aniso: 8, ratio: 1.75 },
   low: { low: true, ground: (globalThis.navigator?.deviceMemory ?? 4) >= 8 ? 1024 : 512, props: 512, leaf: 512, real: 1, realTex: 384, tile: 192, trees: [14, 42], grass: 42000, grassR: 15, shadow: 34, smap: 2048, lod: 1.5, near: 26, cover: 0.5, flakes: 1200, aniso: 2, ratio: 1.25 },
 };
 const gk = (i, j) => (i + 2048) * 8192 + j + 2048; // one number per square of the collision grid
@@ -53,7 +53,7 @@ void main(){vec2 q=vP.xz-vec2(2450.,-4950.);float t=uTime,d=length(q);vec2 w=tex
  vec3 hot=mix(vec3(.85,.045,.004),vec3(2.9,.46,.03),smoothstep(.12,.55,k));hot=mix(hot,vec3(4.6,1.35,.17),smoothstep(.62,1.05,k));
  // the skin: folded like cloth, grey where it caught the light, red near a seam
  vec2 e=vec2(.35,0.);float h0=n*.7+fine*.3;vec2 sl=vec2(texture2D(tNoise,(p+e)*.21).g*.7+texture2D(tNoise,(p+e)*.83).r*.3-h0,texture2D(tNoise,(p+e.yx)*.21).g*.7+texture2D(tNoise,(p+e.yx)*.83).r*.3-h0);vec3 N=normalize(vec3(-sl.x*2.6,1.,-sl.y*2.6)),V=normalize(cameraPosition-vP);
- vec3 al=vec3(.036,.031,.032)*(.45+1.1*h0+.5*A.y);vec3 skin=al*(uSunCol*max(dot(N,uLit),0.)*.6+uSkyA*.7)+uSkyA*.05*pow(1.-saturate(dot(N,V)),4.);skin+=vec3(.55,.07,.006)*(exp(-A.x*13.)*.42+open_*.35+.012+.2*rim)*(.35+h0)*saturate(.7+dot(N,normalize(vec3(w2.x,.4,w2.y))));
+ vec3 al=vec3(.036,.031,.032)*(.45+1.1*h0+.5*A.y);vec3 sg=mix(vec3(dot(uSkyA,vec3(.3,.6,.1)))*vec3(1.08,1.,.94),uSkyA,.12);vec3 skin=al*(uSunCol*max(dot(N,uLit),0.)*.6+sg*.55)+sg*.028*pow(1.-saturate(dot(N,V)),4.);skin+=vec3(.55,.07,.006)*(exp(-A.x*13.)*.42+open_*.35+.012+.2*rim)*(.35+h0)*saturate(.7+dot(N,normalize(vec3(w2.x,.4,w2.y))));
  vec3 c=mix(skin,hot,smoothstep(.1,.34,k));gl_FragColor=vec4(aerial(c,vP),1.);${OUT}}` }); this.lava = new THREE.Mesh(g, m); this.lava.position.set(2450, this.lavaY, -4950); scene.add(this.lava); this.lights.push({ x: 2450, y: this.lavaY + 9, z: -4950, color: '#ff5a1c', power: 900, dist: 130 }); }
     this.sites = new Sites(this); this.goTo(0, 34);
     this.strew = new Strew(this); this.bears.build();
