@@ -75,7 +75,7 @@ void main(){vec3 d=normalize(vD);vec3 c=skyLut(normalize(vec3(d.x,max(d.y,.022),
     // every day has its own sky
     if (this.day !== day_) { this.day = day_; const d = Math.round(day_), f = (n) => ((d * n) % 1 + 1) % 1; U.uSky.value.set([0.5, 0.43, 0.56, 0.38, 0.62, 0.47, 0.34][d % 7], f(0.618), f(0.381), [0.5, 0.75, 0.3, 0.6, 0.2, 0.9, 0.4][d % 7]); now = true; }
     if (this.cover !== undefined) U.uSky.value.x = this.cover;
-    this.cl ||= new Clouds(this, this.q, this.still); this.cl.update(L, 0, now);
+    this.cl ||= new Clouds(this, /[?&]sky=low/.test(location.search) ? { low: true } : this.q, this.still); this.cl.update(L, 0, now);
   }
   /** what the ground round you throws back up, from the kind of country it is: [beach, desert, jungle, grass, lake, snow, ash, marsh] */
   ground(b, sea, k) { const e = [0, 0, 0]; b.forEach((w, i) => BOUNCE[i].forEach((v, c) => (e[c] += v * w))); const t = sea ? [0.55, 0.85, 0.95] : e; this.earth = this.earth.map((v, i) => lerp(v, t[i], k)); }

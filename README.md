@@ -46,6 +46,8 @@ Everyone connects straight to each other, so there is no server to pay for. Your
 - **Real sounds.** Guns, animals, footsteps, surf, rain and thunder are recordings.
 - **Supply drops.** A cargo plane lets a crate down on a parachute. Follow the orange smoke, but others saw it too.
 - **Scavengers.** Armed people who camp at the big places and shout to each other when they spot you.
+- **Full graphics on a PC headset.** Sun shadows in four rings, from a fingertip to the far trees. Clouds stepped through in three dimensions, with light that scatters forward around the sun. A sky worked out from how air scatters light. Water that mirrors the shore and bends what lies under it. Ground with fractal relief, real roughness, and slopes that break up from turf to earth, stones and rock.
+- **A lighter picture on a Quest by itself.** Same country, same ground and sky, with a simpler shadow and water so it stays smooth.
 - **Weather and light.** Gold and rose evenings, starry nights. Fronts roll in: rain, snow, fog, lightning, sandstorms. Wet clothes at night can kill you.
 - **More than 40 kinds of animal.** Hunt them, run from them, or feed a horse until it lets you ride.
 - **Getting around.** Walk, swim, climb, ride, sail a raft or jump off a cliff with a glider. No fast travel.

@@ -1,6 +1,6 @@
 // Puts the island together and answers the questions walking asks: how high, how deep, what is in the way.
 import * as THREE from 'three';
-import { U, texture, raw, OUT } from './core.js';
+import { U, texture, raw, OUT, RING } from './core.js';
 import { Sky } from './sky.js';
 import { Terrain, Shade } from './terrain.js';
 import { Flora, Grass } from './flora.js';
@@ -22,6 +22,7 @@ import { loadHand } from './hand.js';
 import { loadGrips } from './grips.js';
 import { Phys } from './phys.js';
 import { Strew } from './strew.js';
+import { Rings } from './rings.js';
 import { clamp, lerp, damp, smooth } from './util.js';
 export const QUALITY = {
   high: { ground: 1024, props: 1024, leaf: 512, real: 0, realTex: 512, tile: 320, trees: [58, 113], grass: 230000, grassR: 27, grassFar: 190000, shadow: 54, smap: 4096, lod: 2.2, near: 46, cover: 1, flakes: 2600, aniso: 8, ratio: 1.75 },
@@ -35,7 +36,7 @@ export class World {
     const [isle, pics] = await Promise.all([fetch(new URL('../data/island.json', import.meta.url)).then((r) => r.json()), q.low ? null : Floor.load(q), this.land.load(q), this.flora.load(), this.water.load(), this.props.load(), this.life.load(), this.bears.load(), loadReal(q), loadHand(q), loadGrips()]); this.isle = isle; this.pics = pics; this.prop = await propMaterial(q, this.flora.tex.palmcard); scene.add(this.land.obj);
   }
   build() {
-    const { scene, renderer, q } = this; this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(q.smap, q.smap); s.bias = -0.0005; s.normalBias = 0.035; s.radius = 1.6; this.span(q.shadow); scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight('#fff', '#888', 1); scene.add(this.hemi);
+    const { scene, renderer, q } = this; this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(q.smap, q.smap); s.bias = -0.0005; s.normalBias = 0.035; s.radius = 1.6; if (RING.on) { this.rings = new Rings(this.sun, q.smap / 2); this.rings.before = (k) => this.flora?.cast?.(k, this.rings); } this.span(q.shadow); scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight('#fff', '#888', 1); scene.add(this.hemi);
     this.lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight('#fff', 0, 15, 1.8); scene.add(l); return l; });
     this.sky = new Sky(renderer, scene, q, this.quick); this.shade = new Shade(this.sky, q.low ? 256 : 512); this.water.build(this.isle); this.flora.shelters = this.shelters; this.flora.stumpGeo = pieceGeo('stump', 0); this.flora.stumpMat = this.prop; this.flora.plant(this.isle);
     this.scene = this.home; this.props.build(this, this.isle); this.scene = scene; this.flora.build(); this.far_ = new Far(scene, this.sky, this.land, q); this.far_.trees(this.flora); this.life.build(this.isle); this.grass = new Grass(scene, q, this.pics); this.climate = new Climate(this); this.weather = new Weather(scene, q); this.bases = new Bases(this); this.phys = this.flora.phys = new Phys(this); this.still = this.colliders.length; for (const c of this.colliders) this.put(c);
@@ -65,11 +66,17 @@ void main(){vec2 q=vP.xz-vec2(2450.,-4950.);float t=uTime,d=length(q);vec2 w=tex
   /** Stand somewhere new: make everything around it now rather than bit by bit. */
   goTo(x, z) { this.now = true; this.jump = 3; this.land.follow(x, z, 0, true); U.uCam.value.set(x, this.land.height(x, z) + 1.7, z); this.flora.update(true); this.sites.update(U.uCam.value, true); }
   get trees() { return this.flora.trees; }
-  span(R) { if (this.R === R) return; this.R = R; U.uNear.value = R; const c = this.sun.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 420; c.updateProjectionMatrix(); }
+  span(R) { if (this.R === R) return; this.R = R; if (this.rings) { this.rings.reach(R * 2.18); U.uNear.value = R * 1.95; return; } U.uNear.value = R; const c = this.sun.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 420; c.updateProjectionMatrix(); }
   height(x, z) { return this.land.height(x, z); }
   ground(x, z, y = 1e9) { let h = this.height(x, z); for (const L of [this.surfaces, this.built.surfaces]) for (const s of L) { const dx = x - s.x, dz = z - s.z, u = dx * s.c - dz * s.s, v = dx * s.s + dz * s.c; if (Math.abs(u) > s.hw || Math.abs(v) > s.hd) continue; if (s.r1) { const q = Math.hypot(dx, dz); if (q < s.r0 || q > s.r1) continue; } const k = v / s.hd, sy = lerp(s.y0, s.y1, (k + 1) / 2); if (sy <= y + 0.75 && sy > h) h = sy; } return h; }
   addSurface(x, z, ry, hw, hd, y0, y1 = y0) { this.surfaces.push({ x, z, s: Math.sin(ry), c: Math.cos(ry), hw, hd, y0, y1 }); }
   addWall(x, z, x2, z2, r, y0 = -1e9, y1 = 1e9, soft = false) { this.colliders.push({ x, z, x2, z2, r, y0, y1, soft }); }
+  /** which water a mirror should lie on: the nearest, or null when there is none in sight */
+  pane(p) {
+    if (this.pt > 0 && !(this.jump > 0)) { this.pt--; return this.py; } this.pt = 12; this.py = null;
+    for (const r of [0, 2, 5, 9, 15, 24, 38, 60, 95]) for (let k = 0; k < (r ? 12 : 1); k++) { const a = k * 0.5236 + r, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (!this.land.loaded(x, z)) continue; const y = this.level(x, z); if (y > -1e8) return (this.py = y < 0.03 ? 0 : y); }
+    for (const r of [150, 260, 420, 700]) for (let k = 0; k < 12; k++) if (this.far_.height(p.x + Math.cos(k * 0.5236) * r, p.z + Math.sin(k * 0.5236) * r) < -1) return (this.py = 0); return null;
+  }
   // surface of the water here, or a very low number on dry land
   level(x, z) { const h = this.land.height(x, z), f = this.water.fresh_(x, z); if (h < 0) return Math.max(0, f ?? 0); return f !== null && f > h ? f : -1e9; }
   depth(x, z) { return Math.max(0, this.level(x, z) - this.land.height(x, z)); }
@@ -90,7 +97,7 @@ void main(){vec2 q=vP.xz-vec2(2450.,-4950.);float t=uTime,d=length(q);vec2 w=tex
     this.t += dt; const far = Math.hypot(focus.x, focus.z); this.far = far; this.home.visible = far < 380; this.lava.visible = Math.hypot(focus.x - 2450, focus.z + 4950) < 240; this.water.near(far < 200); if (this.land.follow(focus.x, focus.z, this.q.low ? 2.2 : 3.5)) this.ready = true; if (this.land.changed) { this.land.changed = false; this.shaded = false; } U.uTime.value = this.t; U.uCam.value.copy(focus); this.climate.update(dt, this.clock || 1, focus, focus.y - 1.7, storm, this.quick); if (this.lull && !this.climate.fixed) U.uWind.value = (0.35 + 0.4 * (0.5 + 0.5 * Math.sin(this.t * 0.21) * Math.sin(this.t * 0.083 + 1))) * this.lull; this.water.weather(this.lull ? this.lull * 0.3 : U.uWind.value, U.uRain.value * (1 - this.climate.now.sand), !this.deep); this.water.mode(!!this.deep); { const b = this.biome(focus.x, focus.z), s = U.uSunDir.value.y, wet = 0.45 + b[2] * 0.75 + b[4] * 0.5 + b[7] * 0.9 + b[3] * 0.2 - b[1] * 0.2; const settle = this.jump > 0 ? 1e6 : dt; U.uMist.value = damp(U.uMist.value, (0.09 + 0.66 * smooth(0.5, 0.06, s)) * Math.max(0.15, wet) * (1 - U.uNight.value * 0.55), 0.6, settle); U.uHaze.value = damp(U.uHaze.value, (0.00012 + 0.0001 * clamp(wet)) * (1 + 1.3 * smooth(0.4, 0.04, s)), 0.6, settle); if (this.jump > 0) this.jump--; } U.uUnder.value = this.land.height(focus.x, focus.z) < 0 && focus.y < 0.015 + this.water.swell(focus.x, focus.z) ? 1 : 0; this.grass.show(focus.y - Math.max(0, this.land.height(focus.x, focus.z)) < 26); { const S = this.sun.shadow; U.tSunMap.value = S.map?.depthTexture || null; U.uSunM.value = S.matrix; U.uSunT.value.x = 1 / this.q.smap; } this.weather.u.uIn.value = sheltered ? 1 : 0; this.weather.update(this.land.height(focus.x, focus.z) < 2.2 && this.far < 420 ? [0, 0, 0, 0, 0, 0, 0, 0.5] : this.biome(focus.x, focus.z), dt, this.climate);
     this.sky.ground(this.biome(focus.x, focus.z), this.land.height(focus.x, focus.z) < -0.4, this.now || this.jump > 0 ? 1 : 1 - Math.exp(-dt * 0.8)); this.sky.update(hour, this.sun, this.hemi, this.day || 1, this.now); this.night = U.uNight.value; const d = this.sky.lightDir; if (this.shade.update(d, !this.shaded)) this.shaded = true; this.far_.update(d, this.now || !U.tFarS.value); this.now = false; const e = this.sky.environment(); if (e) this.scene.environment = e;
     // keep the close shadow map locked to whole texels so edges do not crawl
-    const R = this.R, L = d.clone(); L.y = Math.max(L.y, 0.06); L.normalize(); const right = new THREE.Vector3(L.z, 0, -L.x).normalize(), up = new THREE.Vector3().crossVectors(L, right), tx = R * 2 / this.q.smap, a = Math.round(ahead.dot(right) / tx) * tx, b = Math.round(ahead.dot(up) / tx) * tx, c = ahead.dot(L), P = right.multiplyScalar(a).add(up.multiplyScalar(b)).addScaledVector(L, c); this.sun.target.position.copy(P); this.sun.position.copy(P).addScaledVector(L, 210); this.sun.target.updateMatrixWorld();
+    const R = this.R, L = d.clone(); L.y = Math.max(L.y, 0.06); L.normalize(); if (this.rings) { this.v0 ||= new THREE.Vector3(); this.v0.copy(ahead).sub(focus).setY(0); if (this.v0.lengthSq() > 1e-6) this.v0.normalize(); this.rings.place(focus, this.v0, L, this.lead ?? 1); this.sun.target.position.copy(focus); this.sun.position.copy(focus).addScaledVector(L, 210); this.sun.target.updateMatrixWorld(); } else { const right = new THREE.Vector3(L.z, 0, -L.x).normalize(), up = new THREE.Vector3().crossVectors(L, right), tx = R * 2 / this.q.smap, a = Math.round(ahead.dot(right) / tx) * tx, b = Math.round(ahead.dot(up) / tx) * tx, c = ahead.dot(L), P = right.multiplyScalar(a).add(up.multiplyScalar(b)).addScaledVector(L, c); this.sun.target.position.copy(P); this.sun.position.copy(P).addScaledVector(L, 210); this.sun.target.updateMatrixWorld(); }
     this.land.update(cams); this.flora.update(); this.sites.update(focus); if (far < 420) this.props.update(focus, this.q.low ? 0.6 : 1); this.life.update(focus); for (const f of this.anim) f(dt, this.t, this.night); this.flora.topple(dt); this.strew?.update(focus); this.bases.update(dt);
     const near = this.lights.map((l) => [Math.hypot(l.x - focus.x, l.z - focus.z), l]).sort((x, y) => x[0] - y[0]); this.lamps.forEach((l, i) => { if (!near[i]) { l.intensity = 0; return; } const [dist, q] = near[i]; l.position.set(q.x, q.y, q.z); l.color.set(q.color); l.distance = q.dist; l.intensity = q.power * clamp((70 - dist) / 14); });
   }

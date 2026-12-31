@@ -1,13 +1,16 @@
 // Shared uniforms, shader functions and file loading for every part of the island.
 import * as THREE from 'three';
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), n1 = (v = 0) => ({ value: v }), tx = () => ({ value: null });
+/** sun shadows in rings (rings.js) instead of one map: decided once, before any material is made */
+export const RING = { on: false };
 export const U = {
   uTime: n1(), uCam: v3(), uSunDir: v3(0, 1, 0), uLit: v3(0, 1, 0), uSunCol: v3(), uSkyA: v3(), uGndA: v3(), uHaze: n1(0.0011), uStorm: n1(), uNight: n1(), uWind: n1(0.5), uNear: n1(52), uEye: n1(1), uShadeK: n1(1), uUnder: n1(0), uJit: n1(0), uHard: n1(1), uMist: n1(0.5), uClear: n1(0), uFill: n1(0), uToe: n1(0), uMip: n1(0), uMipK: n1(1), uStormC: v3(0.92, 0.98, 1.06), uRain: n1(0), uWet: n1(0), uFog: n1(0), uFlash: n1(0), uBow: n1(0), uBlow: { value: new THREE.Vector2(2, 3) }, uDrift: { value: new THREE.Vector2() },
   tHeight: tx(), tNormal: tx(), tBiome: tx(), tZone: tx(), tMacro: tx(), uWin: { value: new THREE.Vector2() }, tDetail: tx(), tCover: tx(), tShade: tx(), tSky: tx(), tNoise: tx(),
   tFarH: tx(), tFarN: tx(), tFarA: tx(), tFarB: tx(), tFarS: tx(),
   tPano0: tx(), tPano1: tx(), uPano: v3(1, 0, 0), uSky: { value: new THREE.Vector4(0.46, 0, 0, 0.5) }, uCloudSun: v3(),
   tSunMap: tx(), uSunM: { value: new THREE.Matrix4() }, uSunT: { value: new THREE.Vector3(1 / 4096, 1, 0.0004) },
-  tCol: tx(), tDep: tx(), tVol: tx(), uRes: { value: new THREE.Vector2(1, 1) },
+  uRays4: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0.01)) }, uRaysM: { value: [0, 1, 2, 3].map(() => new THREE.Matrix3()) }, uRaysO: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) },
+  tCol: tx(), tDep: tx(), tVol: tx(), tGlass: tx(), uGlassM: { value: new THREE.Matrix4() }, uGlass: { value: new THREE.Vector2(0, 0) }, uRes: { value: new THREE.Vector2(1, 1) },
 };
 export const CELL = 0.5625, SPAN = 288, RIM = [70, 121]; // the ground that exists right now is 288 m across; you see 125 m every way
 // GLSL shared by all materials. sky(): the atmosphere, also used as the colour of distance.
@@ -63,7 +66,20 @@ vec3 skyRef(vec3 d){d.y=max(d.y,.012);d=normalize(d);vec3 c=skyLut(d);return sto
 // how much sun reaches a point: hills and clouds everywhere, tree cover beyond the reach of the shadow map
 float sunVis(vec3 p){vec2 s=texture2D(tShade,mapUv(p.xz)).rg;float gl=landAt(p.xz);float up=saturate((p.y-gl)*.05);float far=smoothstep(uNear*.72,uNear*.95,length(p.xz-uCam.xz));return mix(s.r,1.,up*up*.5)*mix(1.,mix(s.g,1.,saturate((p.y-gl)*.12)),far*uShadeK)*cloudShade(p.xz)*seaLight(p);}
 vec3 ambient(vec3 n){return mix(uGndA,uSkyA,n.y*.5+.5)*${AMB};}
-#if defined(SUNMAP) && defined(PIXELS)
+#ifdef RINGS
+// four rings of sun shadow in one picture: take the sharpest that covers this spot, and let it melt into the next near its edge
+uniform vec4 uRays4[4];uniform mat3 uRaysM[4];uniform vec3 uRaysO[4];
+float ringTap(highp sampler2DShadow m,vec3 q,vec3 n,int i,float wide){vec4 R=uRays4[i];float t=R.w;q+=uRaysM[i]*n*t*1.6;vec2 d=(q.xy-R.xy)*R.z;vec2 o=vec2(float(i&1),float(i>>1))*.5,uv=(d*.5+.5)*.5+o;float z=q.z+.498807-(i==0?2.5e-5:i==1?6e-5:i==2?1.5e-4:4e-4),e=.5*R.z*.5*t,s=0.;
+ if(uHard>.5){float r=wide*1.25;for(int b=-1;b<2;b++)for(int a=-1;a<2;a++)s+=texture(m,vec3(uv+vec2(a,b)*e*r,z))*(a==0?2.:1.)*(b==0?2.:1.);return s/16.;}
+ float f=dither(gl_FragCoord.xy)*6.2831853;for(int k=0;k<6;k++){float r=sqrt((float(k)+.5)/6.),g=float(k)*2.3999632+f;s+=texture(m,vec3(uv+vec2(cos(g),sin(g))*r*e*2.3*wide,z));}return s/6.;}
+float ringShade(highp sampler2DShadow m,vec3 p,vec3 n,float wide){if(dot(n,uLit)<0.)n=-n;for(int i=0;i<4;i++){vec3 q=uRaysM[i]*(p-uRaysO[i]);vec2 d=abs(q.xy-uRays4[i].xy)*uRays4[i].z;float e=max(d.x,d.y);if(e<.97){float s=ringTap(m,q,n,i,wide),k=smoothstep(.84,.97,e);if(k>0.)s=mix(s,i<3?ringTap(m,uRaysM[i+1]*(p-uRaysO[i+1]),n,i+1,wide):1.,k);return s;}}return 1.;}
+#endif
+#if defined(SUNMAP) && defined(PIXELS) && defined(RINGS)
+uniform highp sampler2DShadow tSunMap;
+float sunMap(vec3 p){return ringShade(tSunMap,p,vec3(0.),1.);}
+// one look only, for the air: there are many steps along a line of sight, and they are smoothed afterwards
+float sunBeam(vec3 p){for(int i=1;i<4;i++){vec3 q=uRaysM[i]*(p-uRaysO[i]);vec2 d=(q.xy-uRays4[i].xy)*uRays4[i].z;if(max(abs(d.x),abs(d.y))<.96)return texture(tSunMap,vec3((d*.5+.5)*.5+vec2(float(i&1),float(i>>1))*.5,q.z+.498807-2e-4));}return 1.;}
+#elif defined(SUNMAP) && defined(PIXELS)
 // the close shadow map, for things that draw themselves: grass, tufts, fallen leaves
 uniform highp sampler2DShadow tSunMap;uniform mat4 uSunM;uniform vec3 uSunT;
 float sunMap(vec3 p){vec4 c=uSunM*vec4(p,1.);vec3 q=c.xyz/c.w;if(q.x<.004||q.y<.004||q.x>.996||q.y>.996||q.z>1.)return 1.;q.z-=uSunT.z;float k=smoothstep(uNear*.98,uNear*.8,length(p.xz-uCam.xz));if(k<=0.)return 1.;float s=texture(tSunMap,q);if(uSunT.y>.5){float a=dither(gl_FragCoord.xy)*6.2831853;vec2 o=vec2(cos(a),sin(a))*uSunT.x*1.7;s=(s+texture(tSunMap,vec3(q.xy+o,q.z))+texture(tSunMap,vec3(q.xy-o,q.z))+texture(tSunMap,vec3(q.xy+vec2(-o.y,o.x),q.z)))*.25;}return mix(1.,s,k);}
@@ -73,6 +89,8 @@ vec3 skyOpen(vec3 p){vec4 c=texture2D(tCover,mapUv(p.xz));float k=smoothstep(.08
 // sun on a leaf. s: how much reaches it straight; the rest comes strained green through the leaves above it, less when the sun is low or the roof is closed
 // the crater lake lights the walls round it
 vec3 lavaGlow(vec3 p,vec3 n){vec3 l=vec3(2450.,203.,-4950.)-p;float e=max(length(l.xz)-84.,0.);if(e>190.)return vec3(0.);vec3 L=normalize(vec3(l.x,l.y*.4-6.,l.z));return vec3(3.1,.9,.19)*(1.02*exp(-e/36.)*exp(-max(-l.y,0.)/40.)*(.1+.9*saturate(dot(n,L)*1.05+.12))*(.94+.06*sin(uTime*1.7+l.x*.05)));}
+// snow on a crown: it lies in clumps on whatever faces up, most at the top, and leaves the undersides green. up: how far this bit faces the sky. a: how open it lies
+float rime(vec3 p,float up,float a){float g=texture2D(tNoise,p.xz*.42+p.y*vec2(.31,.17)).r,h=texture2D(tNoise,p.xz*2.3+p.y*vec2(1.7,-1.3)).r;return smoothstep(.5,.62,.32+(g-.5)*1.5+(h-.5)*.9+up*.3+a*.14);}
 vec3 leafSun(vec3 p,float s){vec3 o=skyOpen(p);return mix(vec3(.16,.21,.055)*smoothstep(.02,.45,uLit.y)*mix(o*o*o,vec3(1.7),uFill),vec3(1.),s);}
 `;
 // Every surface gets its daylight from one sky (uSkyA above, uGndA below). Left alone, the engine adds the sky picture's own light on top,
@@ -81,17 +99,18 @@ THREE.ShaderChunk.lights_fragment_maps = THREE.ShaderChunk.lights_fragment_maps.
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= sunVis(vWPos);') + '\n#if defined( RE_IndirectDiffuse )\nirradiance *= skyOpen(vWPos);\n#endif\n';
 // leaves: light wraps around and glows through from behind
 const LEAF = /* glsl */`
+float gRime=0.; // how much of it is snow: white, and no light comes through
 void RE_Leaf(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 gc,const in LambertMaterial m,inout ReflectedLight r){
   float nl=dot(gn,dl.direction);float w=saturate(nl*.7+.3);w*=w;float back=pow(saturate(dot(gv,-dl.direction)),4.)*.9+.62*saturate(-nl*.85+.1);
-  r.directDiffuse+=dl.color*BRDF_Lambert(m.diffuseColor)*w*1.2;r.directDiffuse+=dl.color*BRDF_Lambert(m.diffuseColor*vec3(1.42,1.24,.34))*back;
+  r.directDiffuse+=dl.color*BRDF_Lambert(m.diffuseColor)*w*1.2;r.directDiffuse+=dl.color*BRDF_Lambert(m.diffuseColor*mix(vec3(1.42,1.24,.34),vec3(.4,.44,.5),gRime))*back;
 #ifdef WAX
-  vec3 h=normalize(dl.direction+gv);float f=.04+.96*pow(1.-saturate(dot(gv,h)),5.);r.directDiffuse+=dl.color*f*pow(saturate(abs(dot(gn,h))),26.)*1.35*saturate(nl*1.6)*(WAX);
+  vec3 h=normalize(dl.direction+gv);float f=.04+.96*pow(1.-saturate(dot(gv,h)),5.);r.directDiffuse+=dl.color*f*pow(saturate(abs(dot(gn,h))),26.)*1.35*saturate(nl*1.6)*(1.-gRime)*(WAX);
 #endif
 }
 #undef RE_Direct
 #define RE_Direct RE_Leaf
 `;
-const LEAFY = (s) => { const i = s.indexOf('directLight.color *= sunVis(vWPos);'), a = s.slice(0, i), b = s.slice(i).replace('directLight.color *= sunVis(vWPos);', 'float thru = sunVis(vWPos);').replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow(', 'thru *= ( directLight.visible && receiveShadow ) ? getShadow(').replace('RE_Direct( directLight,', `directLight.color *= leafSun(vWPos, thru);\n\t\tRE_Direct( directLight,`); return a + b; };
+const LEAFY = (s) => { const i = s.indexOf('directLight.color *= sunVis(vWPos);'), a = s.slice(0, i), b = s.slice(i).replace('directLight.color *= sunVis(vWPos);', 'float thru = sunVis(vWPos);').replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow(', 'thru *= ( directLight.visible && receiveShadow ) ? getShadow(').replace('RE_Direct( directLight,', `{vec3 ls=leafSun(vWPos, thru);directLight.color *= mix(ls,vec3(ls.g),gRime);}\n\t\tRE_Direct( directLight,`); return a + b; };
 // people: light soaks into skin and comes out red past the edge of the shade, hair glows from behind, folds stay dark
 const FLESH = /* glsl */`
 float gSkin=0.,gHair=0.,gAo=1.;
@@ -105,12 +124,12 @@ void RE_Flesh(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const 
 `;
 /** Hook a standard three.js material into the island's light and air. */
 export function wire(m, o = {}) {
-  m.fog = false; let lights = o.amb ? LIGHTS.replace('irradiance *= skyOpen(vWPos);', `irradiance *= skyOpen(vWPos);\n${o.amb}`) : LIGHTS; if (o.leaf) lights = LEAFY(lights); if (o.lamp) lights = lights.replace(/(getPointLightInfo\([^;]*;)/, `$1 directLight.color /= 1. + max(directLight.color.r, directLight.color.g) * ${o.lamp};`); m.onBeforeCompile = (s) => {
+  m.fog = false; let lights = o.amb ? LIGHTS.replace('irradiance *= skyOpen(vWPos);', `irradiance *= skyOpen(vWPos);\n${o.amb}`) : LIGHTS; if (o.leaf) lights = LEAFY(lights); if (o.lamp) lights = lights.replace(/(getPointLightInfo\([^;]*;)/, `$1 directLight.color /= 1. + max(directLight.color.r, directLight.color.g) * ${o.lamp};`); if (RING.on) lights = lights.replace(/getShadow\( directionalShadowMap\[ i \][^)]*\)/, 'ringShade( directionalShadowMap[ i ], vWPos, ( vec4( geometryNormal, 0. ) * viewMatrix ).xyz, 1. )'); m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${o.vertGlsl ? GLSL : ''}${o.vPars || ''}`).replace('#include <fog_vertex>', `vWPos=transpose(mat3(viewMatrix))*mvPosition.xyz+cameraPosition;\n${o.vEnd || ''}`);
     if (o.vNormal) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vNormal}`);
     if (o.vert) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vert}`);
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${GLSL}${o.pars || ''}`).replace('#include <opaque_fragment>', `${o.end || ''}\n#include <opaque_fragment>\n${o.noAir ? '' : 'gl_FragColor.rgb=aerial(gl_FragColor.rgb,vWPos);'}`).replace('void main() {', 'void main() {\nEDGE(vWPos)');
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${RING.on ? '#define RINGS\n' : ''}${GLSL}${o.pars || ''}`).replace('#include <opaque_fragment>', `${o.end || ''}\n#include <opaque_fragment>\n${o.noAir ? '' : 'gl_FragColor.rgb=aerial(gl_FragColor.rgb,vWPos);'}`).replace('void main() {', 'void main() {\nEDGE(vWPos)');
     f = f.replace('#include <lights_fragment_begin>', lights).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance *= skyOpen(vWPos);\n#endif'); if (o.flesh) f = f.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${FLESH}`).replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular*=gAo*gAo*mix(1.,.3,gHair);'); if (o.leaf) f = f.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${LEAF}`);
     f = f.replace('#include <map_fragment>', o.map || (m.map ? 'vec4 sampledDiffuseColor=texture2D(map,vMapUv,uMip);diffuseColor*=sampledDiffuseColor;' : '')); if (o.color) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${o.color}`); if (o.normal) f = f.replace('#include <normal_fragment_maps>', o.normal); if (o.normal0) f = f.replace('#include <normal_fragment_begin>', o.normal0); if (o.rough) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough}`); if (o.metal) f = f.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${o.metal}`);
     if (o.top) f = f.replace('void main() {', `void main() {\n${o.top}`);
@@ -118,7 +137,7 @@ export function wire(m, o = {}) {
   };
   const key = o.key || Math.random().toString(36); m.customProgramCacheKey = () => key; return m;
 }
-export const raw = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: o.vertexShader.replace('//GLSL', GLSL), fragmentShader: o.fragmentShader.replace('//GLSL', '#define PIXELS\n' + GLSL) });
+export const raw = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: o.vertexShader.replace('//GLSL', GLSL), fragmentShader: o.fragmentShader.replace('//GLSL', '#define PIXELS\n' + (RING.on ? '#define RINGS\n' : '') + GLSL) });
 export const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 // the same for thin see-through layers: the colour itself is developed first and thinned out afterwards, so stacked smoke does not glow
 export const THIN = '\n{float A=gl_FragColor.a>0.?gl_FragColor.a:1.;gl_FragColor.rgb/=A;' + OUT + 'gl_FragColor.rgb*=A;}\n';
@@ -141,8 +160,12 @@ function bleed(p, n) {
 }
 export async function texture(url, o = {}) { const b = await bitmap(url), wide = o.size && o.size * (o.wide || 1), px = pixels(b, wide, o.size, o.flip); if (o.bleed) bleed(px, o.size); const t = new THREE.DataTexture(new Uint8Array(px.buffer), wide || b.width, o.size || b.height, THREE.RGBAFormat); t.flipY = false; t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = o.aniso || 4; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; b.close(); return t; }
 // a stack of tiling materials: colour + height in one array, normal + height in the other
+// how rough each kind of ground is, and what makes it so: r on the whole, h by how much more the hollows are than what stands proud, l by how much less the bright spots are, s glitter: grains that face the light
+const ROUGH = { grass: { r: 0.68, h: 0.3, l: 0.5 }, jungle: { r: 0.66, h: 0.4, l: 0.55 }, trail: { r: 0.88, h: 0.2, l: 0.1 }, rock: { r: 0.72, h: 0.35, l: 0.25 }, seabed: { r: 0.72, h: 0.3, l: 0.2 }, sand: { r: 0.86, h: 0.16, l: 0.2, s: 0.004 }, litter: { r: 0.62, h: 0.45, l: 0.45 }, snow: { r: 0.62, h: 0.2, l: 0, s: 0.006 }, redrock: { r: 0.8, h: 0.3, l: 0.15 }, gravel: { r: 0.66, h: 0.5, l: 0.2 } };
+/** a roughness map made from a ground's own height and colour, 0 to 255 */
+function roughness(name, p, r, n) { const R = ROUGH[name] || { r: 0.8, h: 0.2, l: 0.2 }; let m = 0, c = 0; for (let k = 0; k < n; k += 148, c++) m += p[k] * 0.3 + p[k + 1] * 0.6 + p[k + 2] * 0.1; m /= c; let q = 7; for (let k = 0; k < n; k += 4) { let v = R.r + (0.5 - r[k + 2] / 255) * R.h - (p[k] * 0.3 + p[k + 1] * 0.6 + p[k + 2] * 0.1 - m) / 255 * R.l; if (R.s) { q = (q * 1103515245 + 12345) & 0x7fffffff; if (q < R.s * 0x7fffffff) v = 0.28; } r[k + 3] = v < 0.16 ? 41 : v > 1 ? 255 : v * 255; } }
 export async function stack(names, size, aniso) {
   const n = size * size * 4, C = new Uint8Array(n * names.length), N = new Uint8Array(n * names.length), avg = [];
-  await Promise.all(names.map(async (q, i) => { const [a, b] = await Promise.all([bitmap(colour(q)), bitmap(`tex/${q}_n.jpg`)]), p = pixels(a, size, size), r = pixels(b, size, size); for (let k = 0; k < n; k += 4) p[k + 3] = r[k + 2]; C.set(p, i * n); N.set(r, i * n); a.close(); b.close(); const m = [0, 0, 0]; let c = 0; for (let k = 0; k < n; k += 148, c++) for (let e = 0; e < 3; e++) m[e] += (p[k + e] / 255) ** 2.2; avg[i] = m.map((v) => v / c); }));
+  await Promise.all(names.map(async (q, i) => { const [a, b] = await Promise.all([bitmap(colour(q)), bitmap(`tex/${q}_n.jpg`)]), p = pixels(a, size, size), r = pixels(b, size, size); for (let k = 0; k < n; k += 4) p[k + 3] = r[k + 2]; roughness(q, p, r, n); C.set(p, i * n); N.set(r, i * n); a.close(); b.close(); const m = [0, 0, 0]; let c = 0; for (let k = 0; k < n; k += 148, c++) for (let e = 0; e < 3; e++) m[e] += (p[k + e] / 255) ** 2.2; avg[i] = m.map((v) => v / c); }));
   const out = [C, N].map((d, i) => { const t = new THREE.DataArrayTexture(d, size, size, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (!i) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }); out.avg = avg; return out;
 }
