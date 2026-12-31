@@ -1,4 +1,5 @@
 // Water in the hollow of your hand: dip it in with the palm up and it fills, tip it and it runs out, lift it to your mouth and you drink.
+import { pad } from './pad.js';
 import * as THREE from 'three';
 import { raw, U, THIN } from './core.js';
 import { rest, pose } from './hand.js';
@@ -58,7 +59,7 @@ export class Cup {
   update(dt, L, R) {
     const vr = this.vr, g = vr.play, w = vr.world, eye = vr.head(V()), mouth = V(0, -0.085, -0.085).applyQuaternion(vr.camera.getWorldQuaternion(Q)).add(eye); this.plopT -= dt;
     for (const h of [L, R]) {
-      if (!h?.mitt) continue; const C = this.state(h), P = this.pool[h.side > 0 ? 0 : 1], p = this.hollow(h, C), free = this.free(h), sq = !!h.src.gamepad?.buttons[1]?.pressed, src = free ? this.source(p) : null; C.grace -= dt;
+      if (!h?.mitt) continue; const C = this.state(h), P = this.pool[h.side > 0 ? 0 : 1], p = this.hollow(h, C), free = this.free(h), sq = !!pad(h.src)?.buttons[1]?.pressed, src = free ? this.source(p) : null; C.grace -= dt;
       // how it has been moving, for the slop of it
       if (!C.was || C.was.distanceTo(p) > 0.6) { C.was = p.clone(); C.v.set(0, 0, 0); } const v = a2.copy(p).sub(C.was).divideScalar(Math.max(dt, 0.005)); C.was.copy(p); const ax = clamp((v.x - C.v.x) / Math.max(dt, 0.005), -25, 25), az = clamp((v.z - C.v.z) / Math.max(dt, 0.005), -25, 25), sp = v.length(); C.v.copy(v);
       const e = Math.min(dt, 0.03); C.tv.x += (-C.t.x * 130 - C.tv.x * 6 - ax * 3) * e; C.tv.z += (-C.t.z * 130 - C.tv.z * 6 - az * 3) * e; C.t.addScaledVector(C.tv, e).clampLength(0, 0.3);

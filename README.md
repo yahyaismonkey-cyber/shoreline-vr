@@ -1,21 +1,35 @@
 # Shoreline
 
-A survival game for the Meta Quest that runs in the headset's own browser. No install, no computer needed.
+A survival game in VR. It runs on a Meta Quest by itself, right in the headset's browser, and on a Windows PC with any VR headset, where it draws its full graphics. No install.
 
 You wash up on a tropical island with nothing in your hands. Past the bay lie 8 km of jungle, desert, snow, wetlands and a volcano.
 
 ## Play it
 
+### On a Meta Quest by itself
+
 1. Put on your headset and open **Browser**.
 2. Go to **https://yahyaismonkey-cyber.github.io/shoreline-vr/**
 3. Press **Enter VR**.
+
+### On a Windows PC with a VR headset
+
+Quest over Link or Air Link, Valve Index, HTC Vive, Rift, Reverb, Pico and others.
+
+1. Connect the headset and start its program: **Meta Quest Link** or **SteamVR**.
+2. On the PC, open **https://yahyaismonkey-cyber.github.io/shoreline-vr/** in **Chrome** or **Edge**.
+3. Press **Enter VR** and put the headset on.
+
+No Enter VR button? Close the browser, start Meta Quest Link or SteamVR first, then open the page again. In Meta Quest Link, *Settings → General → OpenXR Runtime* should be set to Meta Quest Link; in SteamVR, *Settings → OpenXR* should be set to SteamVR. Macs can't run VR headsets.
+
+The game watches how fast your computer draws and picks the best picture it can hold smoothly.
 
 ### Or download it
 
 **[Download Shoreline.zip](https://github.com/yahyaismonkey-cyber/shoreline-vr/raw/main/Shoreline.zip)** (83 MB). The whole game is one file and needs no internet.
 
 - **On the headset:** download the zip in Browser, find it in **Files** and choose **Extract**, then open **Shoreline.html** and press **Enter VR**.
-- **On a computer with a VR headset connected:** unzip it, double-click **Shoreline.html** in Chrome or Edge and press **Enter VR**.
+- **On a Windows PC with a VR headset:** start Meta Quest Link or SteamVR, unzip the file, open **Shoreline.html** in Chrome or Edge and press **Enter VR**.
 - **On a computer without a headset:** the same double-click lets you look around the country.
 
 ### With friends
@@ -56,6 +70,8 @@ Everyone connects straight to each other, so there is no server to pay for. Your
 | Your hand in water, palm up | Scoop some up. Lift it to your mouth to drink, tip your hand and it runs out |
 
 The controls are also on a board in front of you when you start.
+
+Controllers that have fewer buttons work too. On a **Valve Index**, press the touchpad for jump and eat. On **Windows Mixed Reality**, press the top or bottom of the touchpad for the two buttons. On **HTC Vive wands**, slide your thumb on the left pad to walk and press its top to run, its bottom for the pack, its side to eat; on the right pad press the sides to turn, the top to jump, the bottom for the next tool.
 
 ## Running it yourself
 

@@ -1,4 +1,5 @@
 // Your own two hands, in the headset: hold loose things and throw them, climb, swim, pull a grenade off your chest, draw what hangs on your back, eat, and whistle for your horse.
+import { pad } from './pad.js';
 import * as THREE from 'three';
 import { clamp, damp } from './util.js';
 import { WEAPON, TOOL, kindOf, nameOf } from './items.js';
@@ -28,7 +29,7 @@ export class Reach {
   update(dt, L, R, yaw) {
     const g = this.g, vr = this.vr, off = vr.bookOn || g.dead; this.busy = 0; const chest = vr.chest !== undefined ? vr.chest + vr.rig.rotation.y : yaw; this.yaw = chest; if (off) { for (const h of [L, R]) if (h?.hold) this.drop(h, true); this.hang = null; for (const h of [L, R]) if (h) h.sq0 = true; return; }
     for (const h of [L, R]) {
-      if (!h) continue; const p = this.track(h, dt), B = h.src.gamepad?.buttons, sq = !!B?.[1]?.pressed, tr = !!B?.[0]?.pressed; if (h.hold && h.hold.b && g.loose.p.held !== h.hold.b) h.hold = null;
+      if (!h) continue; const p = this.track(h, dt), B = pad(h.src)?.buttons, sq = !!B?.[1]?.pressed, tr = !!B?.[0]?.pressed; if (h.hold && h.hold.b && g.loose.p.held !== h.hold.b) h.hold = null;
       if (h.hold) { if (!(h.hold.by ? tr : sq)) this.drop(h); else this.keep(h, p, dt, tr && !h.tr0); }
       else if (sq && !h.sq0) { if (!h.cup?.on) this.take(h, p, L, R); } else if (!sq) this.feel(h, p, dt, L);
       if (h.hold) this.busy |= h.side < 0 ? 1 : 2; h.sq0 = sq; h.tr0 = tr;
