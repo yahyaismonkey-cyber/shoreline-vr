@@ -74,7 +74,7 @@ export class Human {
   update(dt, S, far) {
     if (this.limp) { this.limp.rag.read(); this.fit(S); this.place(); return; } const B = this.beast, C = B.mv.clip, w = this.w, T = this.T, k = this.k, sp = Math.hypot(S.v || 0, S.side || 0) / k, back = (S.v || 0) < -0.15 * k, ease = 1 - Math.exp(-dt * 9);
     // which recorded movement, by speed; steps lengthen with it so the feet stay where they are put
-    const g = B.girl, W0 = g ? 'fwalk' : 'walk', R0 = g ? 'frun' : 'run', I0 = g ? 'fidle' : 'idle', a = smooth(0.08, 0.7, sp), r = smooth(1.7, 2.7, sp), s = smooth(3.8, 5.2, sp), cr = S.crouch ? 1 : 0, st = S.sit ? 1 : 0, sw = S.swim ? 1 : 0;
+    const g = B.girl, W0 = g ? 'fwalk' : 'walk', R0 = g ? 'frun' : 'run', I0 = g ? 'fidle' : 'idle', a = smooth(0.08, 0.7, sp), r = smooth(1.7, 2.7, sp), s = smooth(3.8, 5.2, sp), cr = Math.min(1, +S.crouch || 0), st = S.sit ? 1 : 0, sw = S.swim ? 1 : 0;
     const want = { [I0]: (1 - a) * (1 - cr), [W0]: a * (1 - r) * (1 - cr * 0.45), [R0]: a * r * (1 - s) * (1 - cr * 0.45), sprint: a * s, crouch: cr * (1 - a) + cr * a * 0.45, sit: 0 }; if (st) { for (const c in want) want[c] = 0; want.sit = 1; } if (sw) { for (const c in want) want[c] = 0; want[W0] = 1; }
     let sum = 0; for (const c in C) { w[c] = (w[c] || 0) + ((want[c] || 0) - (w[c] || 0)) * ease; if (w[c] < 0.003) w[c] = 0; sum += w[c]; } for (const c in C) w[c] /= sum || 1;
     let cyc = 0, cw = 0; for (const c of [W0, R0, 'sprint']) if (w[c]) { cyc += w[c] / C[c].t * clamp(sp / Math.max(0.3, C[c].v), 0.45, 1.9); cw += w[c]; } if (sw) { cyc = 0.75 + sp * 0.2; cw = 1; } if (cw) this.phase += dt * cyc / cw * (back ? -1 : 1); if (this.phase < 0) this.phase += 1; this.phase %= 1; this.idle = (this.idle || Math.random() * 6) + dt;

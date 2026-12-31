@@ -41,6 +41,11 @@ Everyone connects straight to each other, so there is no server to pay for. Your
 ## What's in it
 
 - **Real hands.** Grab, throw, climb, swim, eat, draw a bow and pull the pin of a grenade with your own two hands.
+- **Gear on your body.** Look down and there you are. The axe hangs on your right hip, the knife on your left, the bow on your back and the arrows over your shoulder. Reach for them.
+- **Guns you load yourself.** Drop the magazine, take a new one from your belt, push it in, pull the slide. Pump the shotgun, work the bolt, draw the crossbow.
+- **Things you make yourself.** Tie a stone to a stick and it is an axe. Knock two stones together until a fire catches. Cut up what you hunted, put the meat on a stick and turn it over the flames.
+- **Night raids.** Smoke and noise lead scavengers to your base. They come with torches and axes, break in and carry things off. Walls, spikes and friends matter.
+- **Something in the dark.** Now and then the insects go quiet. It hates fire.
 - **Physics on everything.** Trees fall and crush things, crates roll and float, bases collapse when you take out what holds them up, arrows drift in the wind.
 - **Voices.** 250 spoken lines: your own character, scavengers, soldiers and a crackling radio. And one more that almost nobody will ever hear.
 - **Real sounds.** Guns, animals, footsteps, surf, rain and thunder are recordings.
@@ -65,13 +70,21 @@ Everyone connects straight to each other, so there is no server to pay for. Your
 | Left grip | Grab and hold. Steadies a gun too |
 | Right grip | Grab. Hold it on nothing for all your tools, then pick with the stick |
 | Trigger | Use, shoot, pick up. Or swing your arm |
+| Left trigger with a gun | Tap to drop the magazine. Hold to reload in one go |
 | A | Next tool |
 | B | Jump. Hold it in the air to glide |
 | X | Pack, crafting, blueprints, map and options |
 | Y | Eat, drink or bandage, whatever you need most |
+| Right grip at your right hip, left hip or shoulder | Take what hangs there. Again to put it away |
+| With a bow: right hand over your shoulder | Take an arrow, bring it to the string, pull, let go |
+| With a gun: left grip at your left hip | A new magazine, shell, clip or bolt. Push it in, then pull the slide, pump, bolt or string |
+| Left grip at your left hip | A stick. Your right hand there: a stone, or meat when you stand by a fire |
+| A stone held to the end of the stick | Squeeze and circle the join to bind it (2 fibre): an axe, then a pick, then a spear. No stone: a torch |
+| Two stones struck together | Sparks. Over a new campfire they light it. Anywhere else you get a stone knife |
+| A blade drawn across an animal you hunted | Cuts it up, a piece at a time |
 | Your hand in water, palm up | Scoop some up. Lift it to your mouth to drink, tip your hand and it runs out |
 
-The controls are also on a board in front of you when you start.
+The controls are also on a board in front of you when you start. If you would rather press buttons, switch **Real hands** off in the options.
 
 Controllers that have fewer buttons work too. On a **Valve Index**, press the touchpad for jump and eat. On **Windows Mixed Reality**, press the top or bottom of the touchpad for the two buttons. On **HTC Vive wands**, slide your thumb on the left pad to walk and press its top to run, its bottom for the pack, its side to eat; on the right pad press the sides to turn, the top to jump, the bottom for the next tool.
 

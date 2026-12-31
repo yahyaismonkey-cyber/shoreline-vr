@@ -52,6 +52,10 @@ export class Sound {
   pick() { if (this.rec('cloth', 0.4)) return; this.burst(1500, 1, 0.1, 0.08); this.tone(420, 640, 0.09, 0.06, 'triangle', 0.02); }
   /** a string let go. k: how hard. band: the softer slap of leather */
   twang(k = 1, band) { const v = 0.35 + 0.65 * Math.min(1, k); if (band) { this.burst(900, 1.4, 0.34 * v, 0.05); this.tone(420, 130, 0.09, 0.12 * v, 'triangle'); return; } const heavy = k > 1.2; this.tone(heavy ? 120 : 190, heavy ? 58 : 90, 0.17, 0.2 * v, 'triangle'); this.tone(heavy ? 247 : 390, heavy ? 160 : 250, 0.12, 0.06 * v, 'sawtooth'); this.burst(heavy ? 700 : 1300, 1.6, (heavy ? 0.9 : 0.4) * v, heavy ? 0.07 : 0.05); if (heavy) this.burst(260, 1.2, 0.7, 0.09, 'lowpass', 0.01); }
+  /** leather and cloth moving, a cord pulled tight, a blade through something soft */
+  cloth(v = 1) { if (!this.rec('leather', 0.5 * v)) this.burst(900, 0.8, 0.08 * v, 0.12); }
+  rope(v = 1) { if (!this.rec('cloth', 0.34 * v, 0, { rate: 1.5 })) this.burst(1900, 1, 0.05 * v, 0.07); }
+  slice(v = 1) { if (!this.rec('slice', 0.7 * v)) this.burst(2400, 1, 0.14 * v, 0.16); }
   whoosh(v = 1) { if (this.rec('swish', clamp(0.42 * v, 0, 1))) return; this.burst(700, 0.8, 0.09 * v, 0.24); this.burst(1500, 0.8, 0.05 * v, 0.16, 'bandpass', 0.05); }
   chop(k, v = 1) { if (this.rec(k === 'stone' ? 'pick' : 'axe', clamp((k === 'stone' ? 0.55 : 0.95) * v, 0, 1.2))) { if (k === 'stone') this.rec('rocks', 0.2 * v, 0, { rate: 1.3 }); else this.rec('crack', 0.22 * v, 0, { rate: 1.2 }); return; } const r = 0.9 + Math.random() * 0.2; if (k === 'stone') { this.burst(2700 * r, 5, 0.42 * v, 0.07); this.burst(900 * r, 3, 0.4 * v, 0.06); this.tone(1900 * r, 1500 * r, 0.06, 0.04 * v, 'square'); } else { this.burst(320 * r, 3, 0.8 * v, 0.12); this.burst(1200 * r, 2, 0.28 * v, 0.06); this.tone(150 * r, 85 * r, 0.12, 0.26 * v); } }
   /** two fingers in the mouth */
@@ -118,7 +122,7 @@ export class Sound {
       const far = (b) => b.g.gain.setTargetAtTime(0, now, 0.3), wall = shelter ? 1500 : 20000, sw = biome[7] || 0, dry = 1 - clamp(rain * 1.5); far(this.fire); far(this.sea); far(this.fall); far(this.bugs); far(this.rain); this.wind.g.gain.setTargetAtTime((0.004 + gale * gale * 0.14) * open, now, 0.4);
       R.set('fire', f * 0.95, 0.2); R.set('sea', clamp(1 - sea / 90) ** 2 * (0.42 + 0.3 * Math.max(0, Math.sin(time * 0.62)) ** 2 + gale * 0.25), 0.4, { cut: shelter ? 1400 : 20000 - clamp(sea / 60) * 16500 }); R.set('river', clamp(1 - fall / 75) ** 2.4 * 1.5, 0.4, { cut: 20000 - clamp(fall / 70) * 17000, rate: 0.82 });
       R.set('rain', pour * 1.05, 0.6, { cut: wall }); R.set('wind', (0.03 + gale * gale * 0.85 + high * 0.08) * open, 0.5, { cut: 900 + gale * 5200, rate: 0.85 + gale * 0.35 });
-      R.set('night', clamp(fo + (biome[4] || 0) + sa * 0.25) * night * 0.2 * dry * open * (1 - (biome[5] || 0)), 1.5, { cut: shelter ? 2500 : 20000 }); R.set('jungle', ju * (0.05 + night * 0.13) * dry * open, 1.5); R.set('frogs', sw * (0.06 + night * 0.34) * open, 1.5); return;
+      const still = 1 - clamp(this.hush || 0) * 0.94; R.set('night', still * clamp(fo + (biome[4] || 0) + sa * 0.25) * night * 0.2 * dry * open * (1 - (biome[5] || 0)), 1.5, { cut: shelter ? 2500 : 20000 }); R.set('jungle', still * ju * (0.05 + night * 0.13) * dry * open, 1.5); R.set('frogs', still * sw * (0.06 + night * 0.34) * open, 1.5); return;
     }
     set(this.fire, f * 0.16, 0.2); if (Math.random() < dt * 9 * f) this.burst(1200 + Math.random() * 3000, 3, 0.25 * f * Math.random(), 0.04);
   }
