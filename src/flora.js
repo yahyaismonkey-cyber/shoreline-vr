@@ -171,8 +171,8 @@ void main(){float dt=give(gl_FragCoord.xy);if(dt<1.-vK)discard;float f=fract(vT.
 float dry=smoothstep(.2,2.4,vWPos.y);float moss=dry*(1.-bb.g*.75)*smoothstep(.12,.62,gN.y+(nB-.5)*1.1)*mix(.55,1.,bb.b);
 vec3 rt=mix(vec3(.94,.96,1.),vec3(1.12,1.04,.92),nA);rt=mix(rt,vec3(.34,.5,.18),moss*.92*(1.-saturate(zz.r+zz.g+zz.b)));rt=mix(rt,vec3(.34,.3,.3),zz.b);
 float sea=smoothstep(1.1,.2,vWPos.y+(nB-.5)*.9);rt=mix(rt,vec3(.46,.44,.36),sea*.8);
-float crust=smoothstep(-.35,-.9,vWPos.y);float pk=smoothstep(.5,.68,texture2D(tNoise,xz*.6+vWPos.y*.5).r);rt=mix(rt,mix(vec3(.95,.86,.6),vec3(1.25,.62,.78),pk),crust*.85);rt=mix(rt,vec3(.5,.62,.3),crust*smoothstep(.55,.7,texture2D(tNoise,xz*.33+.4).g)*.8);
-if(zz.g>.5)side(1.,8.,vWPos,gN,.2,smoothstep(8.,45.,dist),mix(vec3(1.),rt,.4),1.2);else side(1.,3.,vWPos,gN,.32,smoothstep(8.,45.,dist),rt,1.15);aC=mix(aC,vec3(.8,.86,.92)*aW,smoothstep(.45,.7,gN.y+(nB-.5)*.5)*zz.r);float base=smoothstep(-.12,.8,vWPos.y-gl);aC*=mix(.5,1.,base);aC*=mix(1.,.62,smoothstep(.55,.1,abs(vWPos.y-.12))*step(-.4,vWPos.y));vec3 wN=normalize(gN+aN);diffuseColor.rgb=aC;`, normal: 'normal=normalize((viewMatrix*vec4(wN,0.)).xyz);' })); }
+float crust=smoothstep(-.35,-.9,vWPos.y);float pk=smoothstep(.5,.68,texture2D(tNoise,xz*.6+vWPos.y*.5).r);float dp=smoothstep(-1.8,-4.,vWPos.y);rt=mix(rt,mix(mix(vec3(1.5,1.14,.62),vec3(1.2,.86,.5),pk),mix(vec3(.95,.86,.6),vec3(1.25,.62,.78),pk),dp),crust*.92);rt=mix(rt,vec3(.5,.62,.3),crust*smoothstep(.55,.7,texture2D(tNoise,xz*.33+.4).g)*.8);
+if(zz.g>.5)side(1.,8.,vWPos,gN,.2,smoothstep(8.,45.,dist),mix(vec3(1.),rt,.4),1.2);else side(1.,3.,vWPos,gN,.32,smoothstep(8.,45.,dist),rt,1.15);aC=mix(aC,vec3(.8,.86,.92)*aW,smoothstep(.45,.7,gN.y+(nB-.5)*.5)*zz.r);float base=smoothstep(-.12,.8,vWPos.y-gl);aC*=mix(.5,1.,base);aC*=mix(1.,.62,smoothstep(.55,.1,abs(vWPos.y-.12))*step(-.4,vWPos.y));vec3 wN=normalize(gN+aN);aC*=mix(vec3(1.),vec3(1.3,1.1,.8),smoothstep(.12,-.3,vWPos.y)*(1.-dp));diffuseColor.rgb=aC;`, normal: 'normal=normalize((viewMatrix*vec4(wN,0.)).xyz);' })); }
   // one weathered lump: r(direction) gives its surface. Boulders are cut by flat planes, cliffs are stacked in ledges and split by cracks.
   shape(kind, k, det) {
     const g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position, v = V(), n = V(), cliff = kind === 'cliff';
@@ -186,22 +186,29 @@ if(zz.g>.5)side(1.,8.,vWPos,gN,.2,smoothstep(8.,45.,dist),mix(vec3(1.),rt,.4),1.
   }
   // small plants: the map's own, plus more of the same in between; always the same in the same place
   cover() {
-    this.cells = new Map(); this.kinds = {}; const q = this.q, fine = !q.low, rel = (n) => (this.rel ||= {})[n] ||= relief(this.r, this.tex[n], q.leaf), S = 10, N = { fern: 700, calathea: 200, taro: 260, fanpalm: 200, heliconia: 160, creeper: 170, hibiscus: 150, tuft: 800, drytuft: 220, deadfrond: 70, pebble: 420, bracken: 520, scrub: 260, agave: 130, barrel: 90, daisy: 260, poppy: 220, blue: 220 }; this.own = new Map();
+    this.cells = new Map(); this.kinds = {}; const q = this.q, fine = !q.low, rel = (n) => (this.rel ||= {})[n] ||= relief(this.r, this.tex[n], q.leaf), S = 10, N = { fern: 700, calathea: 200, taro: 260, fanpalm: 200, heliconia: 160, creeper: 170, hibiscus: 150, tuft: 800, drytuft: 220, deadfrond: 70, pebble: 420, bracken: 520, scrub: 260, agave: 130, barrel: 90, daisy: 260, poppy: 220, blue: 220, lily: 300, bloom: 110 }; this.own = new Map();
     const put = (n, x, z, s) => { const k = (Math.floor(x / S) + 2048) * 4096 + Math.floor(z / S) + 2048; (this.own.get(k) || this.own.set(k, []).get(k)).push([n, x, z, s]); }, U0 = this.isle.under, sz = (n, h, w) => clamp(h / this.byName[n].h * 1.15, 0.5, 1.7);
     for (const n of ['fern', 'taro', 'fanpalm', 'heliconia']) for (const b of U0[n]) put(n, b[0], b[1], sz(n, b[3])); for (const b of U0.creeper) put('creeper', b[0], b[1], clamp(b[2] / 1.1, 0.6, 1.6)); for (const b of U0.grass) put('tuft', b[0], b[1], sz('tuft', b[3])); for (const b of U0.drygrass) put('drytuft', b[0], b[1], sz('drytuft', b[3])); for (const t of this.hib) put('hibiscus', t.x, t.z, [t.s, t.a, t.y]);
     for (const [n, c] of Object.entries(N)) { const cap = Math.ceil(c * q.cover), u = { uLod: { value: new THREE.Vector4(-1, 0, q.near * 0.72, q.near) } }, out = []; (this.edge ||= []).push(u.uLod.value);
-      const mk = (geo, m, leaf) => { const me = new THREE.InstancedMesh(geo, m, cap); if (leaf) me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = !/tuft|creeper|pebble|deadfrond/.test(n); me.count = 0; this.group.add(me); out.push(me); };
+      const mk = (geo, m, leaf) => { const me = new THREE.InstancedMesh(geo, m, cap); if (leaf) me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = !/tuft|creeper|pebble|deadfrond|lily|bloom/.test(n); me.count = 0; this.group.add(me); out.push(me); };
       if (n === 'pebble') { mk(rockGeo(2, 2), this.rockMat(), 0); this.kinds[n] = out; continue; }
+      if (n === 'lily' || n === 'bloom') { mk(lilyGeo(n === 'bloom'), wire(new THREE.MeshLambertMaterial({ vertexColors: true, side: 2 }), { key: 'lily', vertGlsl: true, uniforms: u, vPars: `attribute float ao;varying float vAo;${FADE}`, vert: `vAo=ao;${VFADE}`, pars: `varying float vAo;${FADE}`, top: CUT, color: 'diffuseColor.rgb*=vAo;' }), 0); this.kinds[n] = out; continue; }
       const s = this.byName[n], strip = n === 'deadfrond', sway = n === 'creeper' || strip ? '0.' : /tuft/.test(n) ? 'position.y*position.y*3.4' : 'position.y*.7';
       if (s.leaf) mk(s.leaf, wire(new THREE.MeshLambertMaterial({ map: this.tex[s.tex[1]], side: 2, ...(strip ? {} : { alphaTest: 0.4, alphaToCoverage: true }) }), { key: 'cover' + sway + strip + (/tuft/.test(n) && n) + (/hibiscus|daisy|poppy|blue|helicon/.test(n) ? n : ''), leaf: true, vertGlsl: true, uniforms: fine && !strip ? { ...u, tRel: { value: rel(s.tex[1]) } } : u, amb: INNER, vPars: `attribute float ao;varying float vAo;${FADE}`, vert: `vAo=ao;${VFADE}${SWAY(sway)}`, pars: `varying float vAo;float cavity=.5;${FADE}${fine ? `\n#define WAX .8*cavity*vAo\n${strip ? '' : 'uniform sampler2D tRel;'}` : ''}`, top: CUT, map: strip ? '' : /tuft/.test(n) ? LEAFMAP.replace('l*.32', 'l*.08') + EDGE + 'diffuseColor.a*=smoothstep(.35,.41,vAo);' : LEAFMAP, normal0: `vec3 normal=normalize(vNormal);if(normal.y<0.&&!gl_FrontFacing)normal=-normal;${fine && !strip ? RELIEF : ''}vec3 nonPerturbedNormal=normal;`, color: /tuft/.test(n) ? `{vec2 zu=mapUv(vWPos.xz);diffuseColor.rgb*=(vAo*1.05-.12)*mix(vec3(.86,.84,.86),vec3(.46,.58,.62),texture2D(tBiome,zu).b)*mix(1.,.6,texture2D(tZone,zu).a);${n === 'drytuft' ? 'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*mix(vec3(.98,.84,.4),vec3(.62,.72,.26),smoothstep(.35,.7,texture2D(tNoise,vWPos.xz*.07).r)),diffuseColor.rgb,.22);' : ''}}` : s.photo || /daisy|poppy|blue/.test(n) ? `diffuseColor.rgb*=.3+vAo*.85;` : `diffuseColor.rgb*=vec3(${n === 'hibiscus' ? '1.25,1.05,1.05' : '.95,.98,.8'})*(.24+vAo*.93);${n === 'hibiscus' ? '' : calm('diffuseColor.rgb')}` }), 1);
       if (s.bark) mk(s.bark, wire(new THREE.MeshLambertMaterial({ map: this.tex[s.tex[0] === 'cactus' ? 'cactus_c' : 'stem_c'] }), { key: 'coverstem' + (s.tex[0] === 'cactus'), vertGlsl: true, uniforms: u, vPars: `attribute float ao;varying float vAo;${FADE}`, vert: `vAo=ao;${VFADE}${SWAY(sway)}`, pars: `varying float vAo;${FADE}`, top: CUT, color: `diffuseColor.rgb*=(.4+vAo*.7)*vec3(${s.tex[0] === 'cactus' ? '.95,.74,.66' : '.5,.56,.5'});` }), 0);
       this.kinds[n] = out; }
     this.cellAt = [1e9, 1e9];
   }
+  /** what grows in a pool of the wetlands: tall reeds where it is shallow, lily pads in quiet patches further out */
+  wade(out, m4, po, x, z, h, u, w, s, a) {
+    const dp = po.l - h, mid = Math.hypot(x - po.x, z - po.z), huts = po.huts && mid < 19, t = 0.85 + w * 0.35;
+    if (dp < 0.34 && !huts) { if (u < (pn(x * 0.09 + 5, z * 0.09) > -0.12 ? 0.8 : 0.14)) out.push([w < 0.3 ? 'drytuft' : 'tuft', m4(x, h - 0.03, z, a, [s * 1.25, s * (1.9 + w * 1.5), s * 1.25]), t]); }
+    else if (dp > 0.16 && pn(x * 0.075, z * 0.075 + 20) > 0.06 && u < 0.62) out.push([u < 0.15 ? 'bloom' : 'lily', m4(x, po.l + 0.008 + w * 0.012, z, a, s * 1.15), t]);
+  }
   cell(i, j) {
     const key = (i + 2048) * 4096 + j + 2048; let c = this.cells.get(key); if (c) return c; const L = this.land, S = 10, r = rng(key * 31 + 7), out = [], m4 = (x, y, z, a, s, tx = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tx, a, 0, 'YXZ')), typeof s === 'number' ? V(s, s, s) : V(...s));
     for (const [n, x, z, s] of this.own.get(key) || []) { const w = r(); if (n === 'hibiscus') out.push([n, m4(x, s[2], z, s[1], s[0]), 0.9 + w * 0.2]); else out.push([n, m4(x, L.height(x, z), z, r() * 6.283, s), 0.85 + w * 0.35]); }
-    for (let k = 0; k < 40; k++) { const x = (i + r()) * S, z = (j + r()) * S, u = r(), w = r(), s = 0.75 + r() * 0.55, a = r() * 6.283, h = L.height(x, z), sl = L.slope(x, z); if (h < 0.5 || sl > 1 || L.path(x, z) > 0.12 || (Math.hypot(x, z) < 270 ? L.fresh(x, z, 0.5) : L.water(x, z) > h)) continue; const [rk, sa, ju, gr, lt, sn, as, mu] = L.biome(x, z), red = L.Z[L.at(x, z) * 4 + 1] / 255, cv = L.C[L.at(x, z) * 4 + 1] / 255; let n = null;
+    for (let k = 0; k < 40; k++) { const x = (i + r()) * S, z = (j + r()) * S, u = r(), w = r(), s = 0.75 + r() * 0.55, a = r() * 6.283, h = L.height(x, z), sl = L.slope(x, z), po = Math.hypot(x, z) > 400 ? L.gen.pool(x, z) : null; if (po && po.l > h - 0.03) { this.wade(out, m4, po, x, z, h, u, w, s, a); continue; } if (h < 0.5 || sl > 1 || L.path(x, z) > 0.12 || (Math.hypot(x, z) < 270 ? L.fresh(x, z, 0.5) : L.water(x, z) > h)) continue; const [rk, sa, ju, gr, lt, sn, as, mu] = L.biome(x, z), red = L.Z[L.at(x, z) * 4 + 1] / 255, cv = L.C[L.at(x, z) * 4 + 1] / 255; let n = null;
       if (sn > 0.35 || as > 0.35) { if (u < 0.09) n = 'pebble'; else if (as > 0.35 && u < 0.11) n = 'drytuft'; } else if (red > 0.5) { if (rk > 0.4) { if (u < 0.2) n = 'pebble'; } else if (L.fresh(x, z, 3)) n = u < 0.3 ? 'tuft' : u < 0.36 ? 'fern' : null; else n = u < 0.055 ? 'scrub' : u < 0.075 ? 'agave' : u < 0.09 ? 'barrel' : u < 0.16 ? 'pebble' : u < 0.19 ? 'drytuft' : null; }
       else if (lt > 0.35) n = u < 0.4 ? 'bracken' : u < 0.45 ? 'pebble' : u < 0.5 ? 'fern' : u < 0.54 ? 'tuft' : u < 0.57 ? 'daisy' : null; else if (mu > 0.35) n = u < 0.2 ? 'taro' : u < 0.32 ? 'drytuft' : u < 0.64 ? 'tuft' : u < 0.8 ? 'fern' : u < 0.86 ? 'calathea' : null;
       else if (gr > 0.6 && Math.hypot(x, z) > 270 && h > 3) { const fl = pn(x * 0.05, z * 0.05 + 80); n = u < 0.2 ? 'tuft' : u < 0.24 ? 'drytuft' : u < 0.27 ? 'pebble' : u < 0.3 ? 'bracken' : fl > 0.12 && u < 0.62 ? (fl > 0.5 ? 'blue' : fl > 0.3 ? 'poppy' : 'daisy') : u < 0.34 ? 'daisy' : null; }
@@ -210,6 +217,8 @@ if(zz.g>.5)side(1.,8.,vWPos,gN,.2,smoothstep(8.,45.,dist),mix(vec3(1.),rt,.4),1.
       if (n) out.push([n, n === 'pebble' ? m4(x, h + 0.01, z, a, [0.05 + w * w * w * 0.36].flatMap((q) => [q * s, q * 0.7, q * (1.6 - s)])) : m4(x, h + (n === 'deadfrond' ? 0.02 : 0), z, a, s, n === 'deadfrond' ? 0 : 0), 0.85 + w * 0.35]); }
     if (this.cells.size > 900) this.cells.clear(); this.cells.set(key, out); return out;
   }
+  /** leave the boulders at one spot out of the picture for now */
+  clearing(at) { if (!at === !this.skip) return; this.skip = at; this.last.set(1e9, 0, 1e9); }
   update(force) {
     if (this.stale) { this.gather(); this.cells.clear(); this.cellAt = [NaN, NaN]; }
     const c = U.uCam.value; const [a, b] = this.range(), alt = Math.max(0, c.y - Math.max(0, this.land.height(c.x, c.z)) - 12);
@@ -219,10 +228,19 @@ if(zz.g>.5)side(1.,8.,vWPos,gN,.2,smoothstep(8.,45.,dist),mix(vec3(1.),rt,.4),1.
       for (const s of this.sp) { if (!s.m) continue; const [l0, l1] = s.m, far = b; let n0 = 0, n1 = 0; const near = []; const T = s.list, M = s.mats, C = s.cols, c0 = l0[0].instanceMatrix.count, c1 = l1[0].instanceMatrix.count; const put = (mesh, i, k) => { for (const me of mesh) if (me) { me.instanceMatrix.array.set(M.subarray(i * 16, i * 16 + 16), k * 16); if (me.instanceColor) me.instanceColor.array.set(C.subarray(i * 3, i * 3 + 3), k * 3); } };
         for (let i = 0; i < T.length; i++) { const t = T[i], dx = t.x - c.x, dz = t.z - c.z; if (dx > 95 || dx < -95 || dz > 95 || dz < -95) continue; const d = Math.hypot(dx, dz); if (d > far + pad) continue; if (d < a + pad && n0 < c0) put(l0, i, n0++); if (d > a - w0 - pad) { if (n1 < c1) put(l1, i, n1++); } else if (d < sh) near.push(i); }
         let all = n1; for (const i of near) if (all < c1) put(l1, i, all++); const fin = (mesh, n, al) => { for (const me of mesh) if (me) { me.count = n; me.userData.all = al; me.visible = al > 0; me.instanceMatrix.needsUpdate = true; if (me.instanceColor) me.instanceColor.needsUpdate = true; } }; fin(l0, n0, n0); fin(l1, n1, all); }
-      for (const { list, M, lod, big } of this.rk) { let n0 = 0, n1 = 0; list.forEach((r, i) => { const d = Math.hypot(r.x - c.x, r.z - c.z); if (d > 126) return; if (d < (big ? 75 : 16 + r.s[1] * 16) && n0 < lod[0].instanceMatrix.count) lod[0].setMatrixAt(n0++, M[i]); else if (n1 < lod[1].instanceMatrix.count) lod[1].setMatrixAt(n1++, M[i]); }); lod[0].count = n0; lod[1].count = n1; for (const l of lod) l.instanceMatrix.needsUpdate = true; }
+      for (const { list, M, lod, big } of this.rk) { let n0 = 0, n1 = 0; list.forEach((r, i) => { const d = Math.hypot(r.x - c.x, r.z - c.z); if (d > 126 || (this.skip && Math.hypot(r.x - this.skip[0], r.z - this.skip[1]) < 2)) return; if (d < (big ? 75 : 16 + r.s[1] * 16) && n0 < lod[0].instanceMatrix.count) lod[0].setMatrixAt(n0++, M[i]); else if (n1 < lod[1].instanceMatrix.count) lod[1].setMatrixAt(n1++, M[i]); }); lod[0].count = n0; lod[1].count = n1; for (const l of lod) l.instanceMatrix.needsUpdate = true; }
     }
     const IN = (this.shelters || []).filter((q) => q.y !== undefined && Math.hypot(q.x - c.x, q.z - c.z) < 90 && Math.abs(q.y - this.land.height(q.x, q.z)) < 1.6); if (IN.length !== this.roofs) { this.roofs = IN.length; this.cellAt = [NaN, NaN]; } const S = 10, ci = Math.floor(c.x / S), cj = Math.floor(c.z / S); if (force || ci !== this.cellAt[0] || cj !== this.cellAt[1]) { this.cellAt = [ci, cj]; const HV = this.r.xr.isPresenting, R = (HV ? 17 : this.q.near) * (this.low || 1), n = {}; for (const v of this.edge) { v.z = R * 0.72; v.w = R; } for (const k in this.kinds) n[k] = 0; const o = [], q = Math.ceil(R / S); if (alt < 40) for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) { const d = Math.hypot(i, j); if (d <= q + 0.5) o.push([d, i, j]); } o.sort((x, y) => x[0] - y[0]); for (const [, i, j] of o) for (const [k, m, t] of this.cell(ci + i, cj + j)) { const K = this.kinds[k]; if (HV && t > 1.04 && /^(fern|taro|calathea|fanpalm|bracken|heliconia)$/.test(k)) continue; if (n[k] >= K[0].instanceMatrix.count || this.bare?.some((q) => Math.hypot(m.elements[12] - q[0], m.elements[14] - q[1]) < q[2]) || IN.some((q) => Math.hypot(m.elements[12] - q.x, m.elements[14] - q.z) < q.r + 0.5)) continue; for (const me of K) { me.setMatrixAt(n[k], m); if (me.instanceColor) me.instanceColor.setXYZ(n[k], t, 0.9 + t * 0.12, t); } n[k]++; } for (const k in this.kinds) for (const me of this.kinds[k]) { me.count = n[k]; me.visible = n[k] > 0; me.instanceMatrix.needsUpdate = true; if (me.instanceColor) me.instanceColor.needsUpdate = true; } }
   }
+}
+/** A handful of lily pads lying on the water, with a flower among them or not. */
+function lilyGeo(bloom) {
+  const P = [], N = [], C = [], A = [], r = rng(bloom ? 41 : 23), tri = (a, b, c, ca, cb, cc, up, ao) => { for (const [p, q] of [[a, ca], [b, cb], [c, cc]]) { P.push(...p); C.push(...q); N.push(up[0], up[1], up[2]); A.push(ao); } }, placed = [];
+  for (let k = 0; k < 40 && placed.length < 7; k++) { const R = 0.11 + r() * 0.15, d = r() * 0.52, a = r() * 6.283, x = Math.sin(a) * d, z = Math.cos(a) * d; if (placed.some((q) => Math.hypot(q[0] - x, q[1] - z) < (q[2] + R) * 0.92) || (bloom && d < R + 0.06)) continue; placed.push([x, z, R]);
+    const n0 = r() * 6.283, old = r(), y = r() * 0.006, tone = 0.75 + r() * 0.5, g = old > 0.8 ? [0.3, 0.2, 0.05] : [0.085, 0.2, 0.04], e = old > 0.55 ? [0.26, 0.13, 0.05] : [0.17, 0.3, 0.07], c0 = g.map((v) => v * tone), c1 = e.map((v) => v * tone), M = 11, at = (i, f) => { const b = n0 + 0.2 + i / M * 5.88; return [x + Math.sin(b) * R * f, y + (f > 0.9 ? 0.012 + 0.006 * Math.sin(i * 2.1) : 0.002), z + Math.cos(b) * R * f]; };
+    for (let i = 0; i < M; i++) { const b = n0 + 0.2 + (i + 0.5) / M * 5.88, up = [-Math.sin(b) * 0.12, 0.98, -Math.cos(b) * 0.12]; tri([x, y, z], at(i, 0.72), at(i + 1, 0.72), c0, c0, c0, [0, 1, 0], 1); tri(at(i, 0.72), at(i, 1), at(i + 1, 1), c0, c1, c1, up, 1); tri(at(i, 0.72), at(i + 1, 1), at(i + 1, 0.72), c0, c1, c0, up, 1); } }
+  if (bloom) for (const [n, R, y1, y2, w, c] of [[9, 0.1, 0.035, 0.06, 0.026, [0.82, 0.5, 0.62]], [7, 0.07, 0.05, 0.09, 0.022, [0.9, 0.72, 0.78]], [6, 0.024, 0.04, 0.062, 0.01, [0.9, 0.55, 0.06]]]) for (let i = 0; i < n; i++) { const a = (i + (n % 2) * 0.5) / n * 6.283, s = Math.sin(a), k = Math.cos(a), pt = (d, y, o) => [s * d + k * o, y, k * d - s * o], up = [s * 0.35, 0.93, k * 0.35], pale = c.map((v) => Math.min(1, v * 1.12)); tri([0, 0.012, 0], pt(R * 0.55, y1, w), pt(R * 0.55, y1, -w), c, pale, pale, up, 0.8); tri(pt(R * 0.55, y1, w), pt(R, y2, 0), pt(R * 0.55, y1, -w), pale, c, pale, up, 1); }
+  const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['ao', A, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); return g;
 }
 /** Dry palm fronds laid as a roof. L: [base, along, up, length, tone, bend] for each frond */
 export function thatchOf(flora, L) {
@@ -241,21 +259,39 @@ export class Grass {
   constructor(scene, q, pics) {
     this.q = q; const g = new THREE.InstancedBufferGeometry(), p = [], I = [], S = 3; for (let i = 0; i < S; i++) p.push(-1, i / S, 0, 1, i / S, 0); p.push(0, 1, 0); for (let i = 0; i < S - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } I.push(S * 2 - 2, S * 2 - 1, S * 2); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(I);
     const n = q.grass, A = new Float32Array(n * 4), r = rng(5), cl = q.low ? 9 : 5, sp = q.low ? 0.0062 : 0.0085; for (let i = 0; i < n; i += cl) { const x = r(), z = r(); for (let k = 0; k < cl && i + k < n; k++) A.set([x + (r() - 0.5) * sp, z + (r() - 0.5) * sp, r(), r()], (i + k) * 4); } g.setAttribute('b', new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = n; this.geo = g; this.u = { uS: { value: q.grassR * 2 } };
-    const m = raw({ side: 2, uniforms: this.u, defines: { SUNMAP: 1 }, vertexShader: /* glsl */`attribute vec4 b;uniform float uS;varying vec3 vP,vC,vN;varying float vH;
+    const make = (wide, u) => raw({ side: 2, uniforms: u, defines: { SUNMAP: 1, ...(wide ? { WIDE: 1 } : {}) }, vertexShader: /* glsl */`attribute vec4 b;uniform float uS;varying vec3 vP,vC,vN;varying float vH;
 //GLSL
-${LAND}${LUSH}void main(){vec2 o=b.xy*uS;vec2 xz=o+floor((uCam.xz-o)/uS+.5)*uS;float d=length(xz-uCam.xz)/(uS*.5);gl_Position=vec4(2.,2.,2.,1.);float rk=b.z;if(d>1.||rk<smoothstep(.12,1.,d)*.94)return;
+${LAND}${LUSH}void main(){vec2 o=b.xy*uS;vec2 xz=o+floor((uCam.xz-o)/uS+.5)*uS;float d=length(xz-uCam.xz)/(uS*.5);gl_Position=vec4(2.,2.,2.,1.);float rk=b.z;
+#ifdef WIDE
+float md=d*uS*.5,edge=smoothstep(9.,27.,md)*(1.-.9*smoothstep(.5,1.,d))-rk;if(d>1.||edge<0.)return;
+#else
+if(d>1.||rk<smoothstep(.12,1.,d)*.94)return;
+#endif
+
  vec4 B=biomeAt(xz);vec4 det=texture2D(tDetail,mapUv(xz)),cv=texture2D(tCover,mapUv(xz));vec3 N=texture2D(tNormal,mapUv(xz)).xyz*2.-1.;float y=landAt(xz);float n=texture2D(tNoise,xz*.05).g;
  float w=lush(xz,B,cv,det,texture2D(tZone,mapUv(xz)),N,y,n);
- float r2=fract(b.w*7.31+rk*3.7);if(w<r2*.95+.03)return;float stk=step(.965,fract(b.w*31.7+rk*11.3));float tall=mix(.18,.56,n*n+.1)*(.5+b.w*.85)*(1.+stk*.75)*mix(1.,.72,B.y)*smoothstep(0.,.35,w)*(1.+d*.25);float grow=smoothstep(1.,.86,d)*smoothstep(0.,.1,rk-smoothstep(.12,1.,d)*.94+.03);tall*=grow;
- float a=b.w*43.+rk*17.;vec2 f=vec2(cos(a),sin(a));float t=position.y;float gust=texture2D(tNoise,(xz-uDrift*1.1)*.012).r;vec2 wd=normalize(uBlow+1e-4)*(gust*1.5-.35+.12*sin(uTime*3.+a))*uWind;vec2 lean=(f*(.3+.62*r2)+wd*.95)*t*t*tall;float wid=(.0052+.004*b.w)*(1.+d*3.1)*(1.-t*t*.85);
+ float r2=fract(b.w*7.31+rk*3.7);if(w<r2*.95+.03)return;float stk=step(.965,fract(b.w*31.7+rk*11.3));float tall=mix(.18,.56,n*n+.1)*(.5+b.w*.85)*(1.+stk*.75)*mix(1.,.72,B.y)*smoothstep(0.,.35,w)*(1.+d*.25);
+#ifdef WIDE
+float grow=smoothstep(1.,.8,d)*smoothstep(0.,.12,edge);tall*=1.12;
+#else
+float grow=smoothstep(1.,.86,d)*smoothstep(0.,.1,rk-smoothstep(.12,1.,d)*.94+.03);
+#endif
+tall*=grow;
+ float a=b.w*43.+rk*17.;vec2 f=vec2(cos(a),sin(a));float t=position.y;float gust=texture2D(tNoise,(xz-uDrift*1.1)*.012).r;vec2 wd=normalize(uBlow+1e-4)*(gust*1.5-.35+.12*sin(uTime*3.+a))*uWind;vec2 lean=(f*(.3+.62*r2)+wd*.95)*t*t*tall;
+#ifdef WIDE
+float wid=(.011+.009*b.w)*(1.+d*3.2)*(1.-t*t*.8);
+#else
+float wid=(.0052+.004*b.w)*(1.+d*3.1)*(1.-t*t*.85);
+#endif
+
  vec3 toC=uCam-vec3(xz.x,y,xz.y);vec2 sd=normalize(mix(vec2(-f.y,f.x),normalize(vec2(-toC.z,toC.x)+1e-4),.55));vec3 p=vec3(xz.x,y-.03,xz.y)+vec3(lean.x+sd.x*wid*position.x,t*tall*(1.-.22*dot(lean,lean)/(tall*tall+1e-4)),lean.y+sd.y*wid*position.x);
  vP=p;vH=t;vN=normalize(mix(N,vec3(f.x,.95,f.y),.46)+vec3(sd.x,0.,sd.y)*position.x*.34);vec3 g=blade(xz,B,r2)*(.72+.56*fract(b.w*13.));g=mix(g,vec3(.36,.29,.15),stk*(.35+.5*t));g*=mix(vec3(1.),vec3(1.28,1.16,.78),t*t*.6);g=mix(vec3(dot(g,vec3(.3,.6,.1))),g,.82);vC=g*mix(.34,1.3,t)*(1.-cv.r*.25);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: /* glsl */`varying vec3 vP,vC,vN;varying float vH;
 //GLSL
 void main(){vec3 V=normalize(cameraPosition-vP);vec3 n=normalize(vN);float nl=dot(n,uLit);float w=saturate(nl*.7+.3);float sv=sunVis(vP)*sunMap(vP);float b=pow(saturate(dot(V,-uLit)),4.)*1.3*vH+(.12+.5*saturate(-nl))*vH;vec3 S=uSunCol*(1.-uStorm*.93)*sv;vec3 o=vC*.3183*(S*(w+b*vec3(1.3,1.25,.5))+ambient(n)*skyOpen(vP+vec3(0.,.3,0.))*mix(vec3(.4,.5,.3),vec3(1.),vH));vec3 H=normalize(V+uLit);o+=S*pow(saturate(dot(n,H)),20.)*.045*vH;gl_FragColor=vec4(aerial(o,vP),1.);${OUT}}` });
-    this.obj = new THREE.Mesh(g, m); this.obj.frustumCulled = false; scene.add(this.obj); if (pics) this.floor = new Floor(scene, q, pics);
+    this.obj = new THREE.Mesh(g, make(0, this.u)); this.obj.frustumCulled = false; scene.add(this.obj); if (q.grassFar) { const w = (this.wgeo = new THREE.InstancedBufferGeometry()); w.setAttribute('position', g.attributes.position); w.setIndex(g.index); w.setAttribute('b', g.attributes.b); w.instanceCount = q.grassFar; this.wide = new THREE.Mesh(w, make(1, { uS: { value: 164 } })); this.wide.frustumCulled = false; scene.add(this.wide); } if (pics) this.floor = new Floor(scene, q, pics);
   }
-  show(v) { this.obj.visible = v; if (this.floor) this.floor.obj.visible = v && !(this.head && this.f < 0.45); }
-  vr(on) { this.head = on; U.uSunT.value.y = on || this.q.low ? 0 : 1; this.floor?.vr(on); this.u.uS.value = on ? 28 : this.q.grassR * 2; this.part(this.f); }
-  part(f = 1) { this.f = f; this.floor?.part(f); this.geo.instanceCount = Math.floor(Math.min(this.q.grass, (this.head ? 25000 : this.q.grass) * f)); }
+  show(v) { this.obj.visible = v; if (this.wide) this.wide.visible = v && !this.head; if (this.floor) this.floor.obj.visible = v && !(this.head && this.f < 0.45); }
+  vr(on) { this.head = on; if (this.wide) this.wide.visible = !on; U.uSunT.value.y = on || this.q.low ? 0 : 1; this.floor?.vr(on); this.u.uS.value = on ? 28 : this.q.grassR * 2; this.part(this.f); }
+  part(f = 1) { this.f = f; this.floor?.part(f); this.geo.instanceCount = Math.floor(Math.min(this.q.grass, (this.head ? 25000 : this.q.grass) * f)); if (this.wgeo) this.wgeo.instanceCount = Math.floor(this.q.grassFar * f); }
 }

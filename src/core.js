@@ -72,7 +72,7 @@ float sunMap(vec3 p){vec4 c=uSunM*vec4(p,1.);vec3 q=c.xyz/c.w;if(q.x<.004||q.y<.
 vec3 skyOpen(vec3 p){vec4 c=texture2D(tCover,mapUv(p.xz));float k=smoothstep(.08,.85,c.r)*(1.-saturate((p.y-landAt(p.xz))/max(c.b*44.,1.5)))*smoothstep(125.,60.,length(p.xz-uCam.xz));return mix(vec3(1.),mix(vec3(.68,.78,.57),vec3(1.62,1.6,1.12)+vec3(.5,.52,.2)*smoothstep(.05,.5,uLit.y),uFill),k);}
 // sun on a leaf. s: how much reaches it straight; the rest comes strained green through the leaves above it, less when the sun is low or the roof is closed
 // the crater lake lights the walls round it
-vec3 lavaGlow(vec3 p,vec3 n){vec3 l=vec3(2450.,203.,-4950.)-p;float e=max(length(l.xz)-84.,0.);if(e>190.)return vec3(0.);vec3 L=normalize(vec3(l.x,l.y*.4-6.,l.z));return vec3(3.4,.92,.17)*(1.25*exp(-e/42.)*exp(-max(-l.y,0.)/50.)*(.3+.7*saturate(dot(n,L)*.8+.35))*(.94+.06*sin(uTime*1.7+l.x*.05)));}
+vec3 lavaGlow(vec3 p,vec3 n){vec3 l=vec3(2450.,203.,-4950.)-p;float e=max(length(l.xz)-84.,0.);if(e>190.)return vec3(0.);vec3 L=normalize(vec3(l.x,l.y*.4-6.,l.z));return vec3(3.1,.9,.19)*(1.02*exp(-e/36.)*exp(-max(-l.y,0.)/40.)*(.1+.9*saturate(dot(n,L)*1.05+.12))*(.94+.06*sin(uTime*1.7+l.x*.05)));}
 vec3 leafSun(vec3 p,float s){vec3 o=skyOpen(p);return mix(vec3(.16,.21,.055)*smoothstep(.02,.45,uLit.y)*mix(o*o*o,vec3(1.7),uFill),vec3(1.),s);}
 `;
 // Every surface gets its daylight from one sky (uSkyA above, uGndA below). Left alone, the engine adds the sky picture's own light on top,
