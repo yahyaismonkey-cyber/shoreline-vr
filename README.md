@@ -38,6 +38,16 @@ Press **Play together** before you enter VR and all type the same code. Up to 16
 
 Everyone connects straight to each other, so there is no server to pay for. Your friends' browsers see your internet address, as in any call of this kind. Some school and work networks block these connections.
 
+### Tags
+
+Players can wear a tag beside their name: **Mod**, **OG**, **VIP**, **Builder**, **Hunter**, **Tester** or **Friend**. Only the owner of the game can hand them out, and only the owner wears **Owner**. Every tag is signed, so nobody can make one up, and it goes with the player into every later game.
+
+- **Mods** can mute somebody for everybody, or take them out of a game for half an hour. They do it on the **Players** page of the menu.
+- **The owner** has a panel with everything else: tags, bans, things to give, time, weather, supply planes and raiders. It is the last page of the menu in the headset, and **Owner** at the bottom of the start page on a computer. It opens with the owner's code.
+- **Everybody** can mute others for themselves on the **Players** page, and hide their own tag.
+
+A tag belongs to the browser the player uses. Somebody who clears their browser data or plays in another browser is a new player, and needs the tag again.
+
 ## What's in it
 
 - **Real hands.** Grab, throw, climb, swim, eat, draw a bow and pull the pin of a grenade with your own two hands.

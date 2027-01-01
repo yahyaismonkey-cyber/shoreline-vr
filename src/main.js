@@ -20,6 +20,7 @@ import { Smart } from './smart.js';
 import { Album } from './album.js';
 import { Cast } from './cast.js';
 import { Net, plain } from './net.js';
+import { Office } from './office.js';
 import { Voices } from './voices.js';
 import { pieceGeo, CAMP, PIECES, LOOSE } from './pieces.js';
 import { svg, type, sunset } from './icons.js';
@@ -130,8 +131,8 @@ const crew = (on = $('crew').hidden) => { $('crew').hidden = !on; $('with').setA
 $('with').onclick = () => { if (net.on) { net.leave(); face(); return app.party(); } crew(); if (!$('crew').hidden) { $('crewName').value = prefs.name || ''; $('crewCode').value = prefs.code || ''; app.party(); ($('crewName').value ? $('crewGo') : $('crewName')).focus({ preventScroll: true }); } }; $('crewNo').onclick = () => { crew(false); $('with').focus({ preventScroll: true }); };
 for (const b of $('crewLook').children) { b.setAttribute('aria-pressed', !!+b.dataset.girl === !!prefs.girl); b.onclick = () => { prefs.girl = +b.dataset.girl; for (const o of $('crewLook').children) o.setAttribute('aria-pressed', o === b); sound.click?.(); }; }
 { const b = $('crewPvp'), f = () => { b.setAttribute('aria-pressed', !!prefs.pvp); b.textContent = prefs.pvp ? 'On' : 'Off'; }; f(); b.onclick = () => { prefs.pvp = prefs.pvp ? 0 : 1; f(); }; }
-$('crew').onsubmit = async (e) => { e.preventDefault(); if (!net.lobby || net.busy) return; prefs.name = plain($('crewName').value, 16) || ['Fern', 'Ash', 'Reed', 'Wren', 'Flint', 'Sage', 'Moss', 'Rook'][Math.random() * 8 | 0]; prefs.code = plain($('crewCode').value, 24); store(); const p = net.join(word(prefs.code), { name: prefs.name, girl: !!prefs.girl, pvp: !!prefs.pvp }); app.party(); const ok = await p; if (ok === true) { crew(false); if (prefs.mute) { /* they asked for silence */ } else talk(true); app.party(); } else $('crewWho').textContent = 'Couldn’t join. Try again in a moment.'; };
-net.find();
+$('crew').onsubmit = async (e) => { e.preventDefault(); if (!net.lobby || net.busy) return; prefs.name = plain($('crewName').value, 16) || ['Fern', 'Ash', 'Reed', 'Wren', 'Flint', 'Sage', 'Moss', 'Rook'][Math.random() * 8 | 0]; prefs.code = plain($('crewCode').value, 24); store(); const p = net.join(word(prefs.code), { name: prefs.name, girl: !!prefs.girl, pvp: !!prefs.pvp }); app.party(); const ok = await p; if (ok === true) { crew(false); if (prefs.mute) { /* they asked for silence */ } else talk(true); app.party(); } else $('crewWho').textContent = net.why || 'Couldn’t join. Try again in a moment.'; };
+net.find(); app.when = when; const office = (app.office = new Office(app, word)); void office;
 $('fresh').onclick = () => { const H = $('hards'); H.dataset.open ? delete H.dataset.open : (H.dataset.open = 1); $('fresh').textContent = H.dataset.open ? 'Keep my game' : 'New game'; face(); };
 $('credits').onclick = () => { const D = $('thanks'); D.querySelector('div').innerHTML = thanks(); D.showModal(); }; $('thanksNo').onclick = () => $('thanks').close();
 $('wake').onclick = () => play.wake(); $('shut').onclick = walk;
